@@ -1,7 +1,5 @@
-
+.next/
 node_modules/
+out/
+dist/
 .env
-
-# Deployment and nginx
-Deployment/
-**/nginx*

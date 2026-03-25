@@ -1,0 +1,48 @@
+const TOKEN_KEY = 'token';
+const USER_KEY = 'admin_user';
+
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  entityType: string;
+}
+
+export const authUtils = {
+  // Store user
+  setUser: (user: AdminUser) => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(USER_KEY, JSON.stringify(user));
+    }
+  },
+
+  // Get user
+  getUser: (): AdminUser | null => {
+    if (typeof window === 'undefined') return null;
+    const user = localStorage.getItem(USER_KEY);
+    return user ? JSON.parse(user) : null;
+  },
+
+  // Check if authenticated (now based on user presence, since token is in cookie)
+  isAuthenticated: (): boolean => {
+    if (typeof window === 'undefined') return false;
+    return !!localStorage.getItem(USER_KEY);
+  },
+
+  // Clear auth data
+  logout: async () => {
+    try {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'include',
+      });
+    } catch (error) {
+      console.error('Logout error:', error);
+    } finally {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem(USER_KEY);
+      }
+    }
+  },
+};
