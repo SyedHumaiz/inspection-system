@@ -5,19 +5,29 @@ import { useRouter } from 'next/navigation';
 import { ProtectedRoute } from '@/lib/ProtectedRoute';
 import { managerApi } from '@/lib/api';
 import { useProject } from '@/lib/ProjectContext';
-import { ManagerHeader } from '@/components/ManagerHeader';
 import { toast } from 'react-hot-toast';
+import DownloadPDFButton from '@/components/pdf/DownloadPDFButton';
+import { inspectionReportToPdfData } from '@/lib/pdfReportMap';
 
 type Report = {
   _id: string;
   IRNumber: string;
-  projectId: { _id: string; name: string };
+  projectId: { _id: string; name: string; location?: string };
   userId: { _id: string; name: string; email: string };
   title: string;
   plotNo: string;
   location: string;
   contractorName?: string;
-  status: 'pending' | 'approved' | 'rejected';
+  clientName?: string;
+  drawingRef?: string;
+  levelStage?: string;
+  consultantName?: string;
+  consultantRep?: string;
+  consultantCell?: string;
+  remarks?: string;
+  description?: string;
+  status: 'pending' | 'approved' | 'rejected' | 'submitted' | 'edit_approved';
+  signatures?: any;
   createdAt: string;
 };
 
@@ -30,37 +40,43 @@ type Pagination = {
 
 function ManagerReportsContent() {
   const router = useRouter();
-  const { activeProject } = useProject();
+  const { activeProject, isLoading: isProjectLoading } = useProject();
   const [reports, setReports] = useState<Report[]>([]);
   const [pagination, setPagination] = useState<Pagination>({ page: 1, limit: 10, totalCount: 0, totalPages: 1 });
   const [loading, setLoading] = useState(true);
   
+  const [projects, setProjects] = useState<any[]>([]);
   const [contractors, setContractors] = useState<any[]>([]);
   
   const [filters, setFilters] = useState({
-    projectId: activeProject?._id || '',
+    projectId: '',
     contractorName: '',
     dateFrom: '',
     dateTo: ''
   });
 
   useEffect(() => {
+    // Wait for project context to load
+    if (isProjectLoading) return;
+
+    // Redirect if no project selected
     if (!activeProject) {
       router.push('/dashboard/manager/select-project');
       return;
     }
-    // fetch contractors for the active project
-    fetchMetadata();
-  }, [activeProject, router]);
 
-  useEffect(() => {
+    fetchMetadata();
     fetchReports(1);
-  }, [filters]);
+  }, [isProjectLoading, activeProject]);
 
   const fetchMetadata = async () => {
     try {
-      const contData = await managerApi.getContractors(activeProject?._id);
-      setContractors(contData || []);
+      const [projData, contData] = await Promise.all([
+        managerApi.getProjects(),
+        managerApi.getContractors()
+      ]);
+      setProjects(projData);
+      setContractors(contData);
     } catch (error) {
       toast.error('Failed to load filters metadata');
     }
@@ -93,27 +109,45 @@ function ManagerReportsContent() {
   };
 
   const resetFilters = () => {
-    setFilters({ projectId: activeProject?._id || '', contractorName: '', dateFrom: '', dateTo: '' });
+    setFilters({ projectId: '', contractorName: '', dateFrom: '', dateTo: '' });
   };
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <ManagerHeader />
+      <header className="bg-white border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 py-6 flex justify-between items-center">
+          <div>
+            <h1 className="text-4xl font-black text-gray-900 uppercase tracking-tighter">Inspection Reports</h1>
+            <p className="text-gray-500 text-xs font-bold uppercase tracking-widest mt-1">Manager Review Panel • {pagination.totalCount} Total</p>
+          </div>
+          <button
+            onClick={() => router.push('/dashboard/manager')}
+            className="px-6 py-2 bg-white border-2 border-gray-300 text-gray-700 rounded-lg hover:border-black transition font-black uppercase tracking-wide text-sm"
+          >
+            ← Back
+          </button>
+        </div>
+      </header>
 
       <main className="max-w-7xl mx-auto px-4 py-8">
-        {/* Page Title */}
-        <div className="mb-6">
-          <h2 className="text-2xl font-bold text-gray-900">Inspection Reports</h2>
-          <p className="text-gray-600 mt-1">{pagination.totalCount} Total Reports</p>
-        </div>
         
         {/* Filters */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
-          <h3 className="text-lg font-black text-gray-900 uppercase tracking-tight mb-4">Filters</h3>
+          <h2 className="text-lg font-black text-gray-900 uppercase tracking-tight mb-4">Filters</h2>
           <div className="flex flex-col md:flex-row gap-4 items-end">
             <div className="flex-1">
               <label className="block text-sm font-black text-gray-600 mb-2 uppercase tracking-wide">Project</label>
-              <div className="w-full px-3 py-2 border border-gray-200 rounded bg-gray-50 text-gray-700">{activeProject?.name}</div>
+              <select
+                name="projectId"
+                value={filters.projectId}
+                onChange={handleFilterChange}
+                className="w-full px-3 py-2 border border-gray-300 rounded focus:ring-indigo-500 focus:border-indigo-500"
+              >
+                <option value="">All Projects</option>
+                {projects.map(p => (
+                  <option key={p._id} value={p._id}>{p.name}</option>
+                ))}
+              </select>
             </div>
             <div className="flex-1">
               <label className="block text-sm font-black text-gray-600 mb-2 uppercase tracking-wide">Contractor</label>
@@ -225,7 +259,7 @@ function ManagerReportsContent() {
 
                     {/* Actions */}
                     <div className="border-t border-gray-100 pt-3 space-y-2">
-                      <button
+                       <button
                         onClick={() => alert('View details - Feature coming soon')}
                         className="w-full px-4 py-2 bg-blue-50 border-2 border-blue-600 text-blue-700 hover:bg-blue-600 hover:text-white rounded-lg text-[10px] font-black uppercase tracking-widest transition-all"
                       >

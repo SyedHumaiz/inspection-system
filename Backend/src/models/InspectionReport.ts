@@ -10,7 +10,7 @@ export interface IInspectionReport extends Document {
   plotNo: string;
   towerName: string;
   location: string;
-  status: 'submitted' | 'pending' | 'edit_approved';
+  status: 'submitted' | 'pending' | 'edit_approved' | 'approved' | 'rejected';
   contractorName: string;
   clientName?: string;
   drawingRef?: string;
@@ -42,7 +42,7 @@ const InspectionReportSchema: Schema = new Schema({
   location: { type: String, required: true },
   status: { 
     type: String, 
-    enum: ['submitted', 'pending', 'edit_approved'], 
+    enum: ['submitted', 'pending', 'edit_approved', 'approved', 'rejected'], 
     default: 'submitted' 
   },
   contractorName: { type: String, required: true },

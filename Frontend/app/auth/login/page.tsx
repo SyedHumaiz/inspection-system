@@ -44,7 +44,7 @@ export default function LoginPage() {
         if (response.role === 'admin') {
           router.push('/dashboard/admin');
         } else if (response.role === 'manager') {
-          router.push('/dashboard/manager');
+          router.push('/dashboard/manager/select-project');
         } else if (response.role === 'user') {
           router.push('/dashboard/user');
         }

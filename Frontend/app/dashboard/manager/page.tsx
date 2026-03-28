@@ -7,43 +7,33 @@ import { useEffect, useState } from 'react';
 import { ProtectedRoute } from '@/lib/ProtectedRoute';
 import { managerApi } from '@/lib/api';
 import { useProject } from '@/lib/ProjectContext';
-import { ManagerHeader } from '@/components/ManagerHeader';
 import { toast } from 'react-hot-toast';
 
 function ManagerDashboardContent() {
   const router = useRouter();
-  const { activeProject, isLoading: projectLoading } = useProject();
+  const { activeProject, isLoading: isProjectLoading } = useProject();
   const [user, setUser] = useState<ManagerUser | null>(null);
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Wait for project context to load
+    if (isProjectLoading) return;
+
+    // Redirect to select-project if no project is active
+    if (!activeProject) {
+      router.push('/dashboard/manager/select-project');
+      return;
+    }
+
     const currentUser = authUtils.getUser() as ManagerUser;
     setUser(currentUser);
-    // initialize based on activeProject (ProjectContext)
-    initializeProject();
-  }, []);
+    fetchStats(activeProject._id);
+  }, [router, activeProject, isProjectLoading]);
 
-  const initializeProject = async () => {
+  const fetchStats = async (projectId: string) => {
     try {
-      // Require an active project from ProjectContext. If missing, redirect to selection.
-      if (!activeProject) {
-        router.push('/dashboard/manager/select-project');
-        return;
-      }
-
-      // Fetch stats for the active project
-      fetchStats();
-    } catch (error) {
-      console.error('Failed to initialize project:', error);
-      toast.error('Failed to load projects');
-      setLoading(false);
-    }
-  };
-
-  const fetchStats = async () => {
-    try {
-      const dashboardStats = await managerApi.getDashboardStats(activeProject?._id);
+      const dashboardStats = await managerApi.getDashboardStats(projectId);
       setStats(dashboardStats);
     } catch (error) {
       toast.error('Failed to load dashboard stats');
@@ -52,13 +42,12 @@ function ManagerDashboardContent() {
     }
   };
 
-  useEffect(() => {
-    if (activeProject) {
-      fetchStats();
-    }
-  }, [activeProject]);
+  const handleLogout = () => {
+    authUtils.logout();
+    router.push('/auth/login');
+  };
 
-  if (loading || projectLoading) {
+  if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
@@ -68,11 +57,65 @@ function ManagerDashboardContent() {
       </div>
     );
   }
-  // If no active project, the select-project page will handle empty state.
+
+  // Calculate Empty State: If manager has 0 assigned projects
+  // Wait, wait! The exact instruction is "If a Manager has NO assigned project: Show a dedicated empty-state page 'No Project Assigned Yet'".
+  const hasNoProjects = stats?.totalProjects === 0;
+
+  if (hasNoProjects) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex flex-col">
+        {/* Header */}
+        <header className="bg-white shadow">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center w-full">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">Manager Dashboard</h1>
+              <p className="text-gray-600 mt-1">Construction Inspection System</p>
+            </div>
+            <button
+              onClick={handleLogout}
+              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition font-medium"
+            >
+              Logout
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 flex items-center justify-center p-8">
+          <div className="bg-white rounded-lg shadow-xl p-10 max-w-lg w-full text-center border top-0">
+            <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6">
+              <svg className="w-10 h-10 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+              </svg>
+            </div>
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">No Project Assigned Yet</h2>
+            <p className="text-gray-500 mb-8 max-w-md mx-auto">
+              You currently do not have any projects assigned to you. Once an administrator assigns you to a project, your dashboard will become active.
+            </p>
+            <p className="text-sm font-semibold text-blue-600">Please contact your administrator for project assignment.</p>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <ManagerHeader />
+      {/* Header */}
+      <header className="bg-white shadow">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900">Manager Dashboard</h1>
+            <p className="text-gray-600 mt-1">Construction Inspection System</p>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition font-medium shadow-sm"
+          >
+            Logout
+          </button>
+        </div>
+      </header>
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">

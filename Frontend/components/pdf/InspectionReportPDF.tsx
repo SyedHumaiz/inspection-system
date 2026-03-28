@@ -26,12 +26,12 @@ export interface ReportData {
 
 const styles = StyleSheet.create({
   page: {
-    paddingTop: '10mm',
-    paddingLeft: '14mm',
-    paddingRight: '14mm',
+    paddingTop: '14mm',
+    paddingLeft: '16mm',
+    paddingRight: '16mm',
     paddingBottom: '10mm',
     fontFamily: 'Barlow',
-    fontSize: 10,
+    fontSize: 13,
     position: 'relative',
   },
   watermark: {
@@ -50,55 +50,54 @@ const styles = StyleSheet.create({
   },
   logos: {
     flexDirection: 'row',
-    gap: 4,
+    gap: 6,
   },
   logo: {
-    height: 38,
+    height: 55,
   },
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   srText: {
-    fontSize: 10,
+    fontSize: 13,
     fontWeight: 400,
-    marginRight: 5,
+    marginRight: 6,
   },
   srUnderline: {
-    width: 95,
-    borderBottomWidth: 1.2,
+    width: 110,
+    borderBottomWidth: 2,
     borderBottomColor: '#000',
-    height: 14,
+    height: 18,
     textAlign: 'center',
-    fontSize: 10,
   },
   
   // S2: TITLE
   titleRow: {
     flexDirection: 'row',
-    marginTop: 10,
-    marginBottom: 10,
+    marginTop: 32,
+    marginBottom: 32,
   },
   title1: {
-    fontSize: 22,
-    letterSpacing: 1.1,
+    fontSize: 42,
+    letterSpacing: 3,
     fontWeight: 900,
   },
   title2: {
-    fontSize: 22,
-    letterSpacing: 1.1,
-    fontWeight: 400,
+    fontSize: 42,
+    letterSpacing: 3,
+    fontWeight: 300,
   },
 
   // S3: FIELDS
   fieldsContainer: {
     flexDirection: 'row',
-    gap: 24,
+    gap: 36,
   },
   col: {
     flex: 1,
     flexDirection: 'column',
-    gap: 0,
+    gap: 12,
   },
   fieldRow: {
     flexDirection: 'row',
@@ -106,101 +105,88 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontWeight: 500,
-    fontSize: 10.5,
-    marginRight: 5,
+    fontSize: 13,
+    marginRight: 6,
   },
   fieldValue: {
     flex: 1,
-    borderBottomWidth: 1.2,
+    borderBottomWidth: 2,
     borderBottomColor: '#888',
-    height: 14,
+    height: 20,
     overflow: 'hidden',
-    fontSize: 10.5,
-    lineHeight: 1,
-    whiteSpace: 'nowrap',
+    fontSize: 13,
   },
   fieldValueFull: {
     width: '100%',
-    borderBottomWidth: 1.2,
+    borderBottomWidth: 2,
     borderBottomColor: '#888',
-    height: 14,
+    height: 20,
     overflow: 'hidden',
-    fontSize: 10.5,
-    lineHeight: 1,
-  },
-  fieldValueSecondLine: {
-    width: '100%',
-    borderBottomWidth: 1.2,
-    borderBottomColor: '#888',
-    height: 14,
-    overflow: 'hidden',
-    fontSize: 10.5,
-    lineHeight: 1,
-    marginTop: 14,
+    fontSize: 13,
   },
 
   // S4: CONSULTANT ROW
   consultantRow: {
     flexDirection: 'row',
-    marginTop: 12,
-    marginBottom: 12,
+    marginTop: 35,
+    marginBottom: 35,
   },
   consultantCol1: {
     flex: 1,
     flexDirection: 'column',
-    paddingRight: 8,
+    paddingRight: 12,
   },
   consultantColRest: {
     flex: 1,
     flexDirection: 'column',
     borderLeftWidth: 1,
     borderLeftColor: '#000',
-    paddingLeft: 8,
-    paddingRight: 8,
+    paddingLeft: 12,
+    paddingRight: 12,
   },
   consultantLabel: {
-    fontSize: 8.8,
+    fontSize: 15,
     fontWeight: 500,
-    marginBottom: 2,
+    marginBottom: 4,
   },
   consultantUnderline: {
-    borderBottomWidth: 1.2,
+    borderBottomWidth: 2,
     borderBottomColor: '#888',
-    height: 14,
+    height: 20,
     width: '100%',
-    fontSize: 10,
   },
 
   // S5: REMARKS
   remarksContainer: {
-    marginTop: 10,
+    marginTop: 45,
   },
   remarksHeader: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    marginBottom: 6,
+    marginBottom: 10,
   },
   remarksTitle: {
     fontWeight: 700,
-    fontSize: 10.8,
+    fontSize: 20,
   },
   remarksSub: {
     fontWeight: 400,
-    fontSize: 10.8,
+    fontSize: 20,
   },
   remarkLine: {
-    borderBottomWidth: 1.2,
+    borderBottomWidth: 2,
     borderBottomColor: '#888',
-    minHeight: 14,
-    fontSize: 10,
-    lineHeight: 1.4,
+    minHeight: 22,
+    fontSize: 13,
+    lineHeight: 1.69,
   },
 
   // S6: SIGNATURES
   signaturesContainer: {
-    marginTop: 18,
+    marginTop: 'auto',
+    paddingTop: 40,
     flexDirection: 'row',
-    gap: 20,
+    gap: 28,
   },
   sigCol: {
     flex: 1,
@@ -208,30 +194,30 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
   },
   sigLabel: {
-    fontSize: 10,
+    fontSize: 18,
     fontWeight: 500,
-    lineHeight: 1.2,
+    lineHeight: 1.4,
     textAlign: 'center',
-    height: 24,
+    height: 50,
   },
   sigPlaceholder: {
-    marginTop: 8,
+    marginTop: 30,
     width: '80%',
-    borderBottomWidth: 1.2,
+    borderBottomWidth: 2,
     borderBottomColor: '#000',
-    height: 16,
+    height: 45,
     justifyContent: 'flex-end',
     alignItems: 'center',
   },
   sigImage: {
-    maxHeight: 14,
+    maxHeight: 40,
     objectFit: 'contain',
   }
 });
 
 export default function InspectionReportPDF({ report }: { report: ReportData }) {
   // Helpers for text splitting
-  const contractorSingle = report.contractorName || '';
+  const [contractor1, contractor2] = splitTwo(report.contractorName || '', 32, 48);
   const [location1, location2] = splitTwo(report.location || '', 42, 46);
   const remarkLines = wrapRemarks(report.remarks || '', 90, 9);
   const formattedDate = formatPdfDate(report.date);
@@ -243,7 +229,7 @@ export default function InspectionReportPDF({ report }: { report: ReportData }) 
 
   return (
     <Document>
-      <Page size={{ width: '210mm', height: '297mm' }} dpi={72} style={styles.page} wrap={false}>
+      <Page size="A4" style={styles.page}>
         
         {/* WATERMARK */}
         <Image 
@@ -275,21 +261,24 @@ export default function InspectionReportPDF({ report }: { report: ReportData }) 
           <View style={styles.col}>
             <View style={styles.fieldRow}>
               <Text style={styles.fieldLabel}>Contractor Name:</Text>
-              <Text style={styles.fieldValue}>{contractorSingle}</Text>
+              <Text style={styles.fieldValue}>{contractor1}</Text>
             </View>
-            <View style={{ height: 6 }} />
+            <View style={styles.fieldRow}>
+              <Text style={styles.fieldValueFull}>{contractor2}</Text>
+            </View>
+            <View style={{ height: 12 }} />
             
             <View style={styles.fieldRow}>
               <Text style={styles.fieldLabel}>IR Number:</Text>
               <Text style={styles.fieldValue}>{report.irNumber}</Text>
             </View>
-            <View style={{ height: 6 }} />
+            <View style={{ height: 12 }} />
             
             <View style={styles.fieldRow}>
               <Text style={styles.fieldLabel}>Drawing Ref:</Text>
               <Text style={styles.fieldValue}>{report.drawingRef || ''}</Text>
             </View>
-            <View style={{ height: 6 }} />
+            <View style={{ height: 12 }} />
             
             <View style={styles.fieldRow}>
               <Text style={styles.fieldLabel}>Level / Stage:</Text>
@@ -303,25 +292,27 @@ export default function InspectionReportPDF({ report }: { report: ReportData }) 
               <Text style={styles.fieldLabel}>Client Name:</Text>
               <Text style={styles.fieldValue}>{report.clientName}</Text>
             </View>
-            <View style={{ height: 6 }} />
+            <View style={{ height: 12 }} />
             
             <View style={styles.fieldRow}>
               <Text style={styles.fieldLabel}>Date:</Text>
               <Text style={styles.fieldValue}>{formattedDate}</Text>
             </View>
-            <View style={{ height: 6 }} />
+            <View style={{ height: 12 }} />
             
             <View style={styles.fieldRow}>
               <Text style={styles.fieldLabel}>Plot No.:</Text>
               <Text style={styles.fieldValue}>{report.plotNo || 'LA-4/1'}</Text>
             </View>
-            <View style={{ height: 6 }} />
+            <View style={{ height: 12 }} />
             
             <View style={styles.fieldRow}>
               <Text style={styles.fieldLabel}>Location:</Text>
               <Text style={styles.fieldValue}>{location1}</Text>
             </View>
-            <Text style={styles.fieldValueSecondLine}>{location2}</Text>
+            <View style={styles.fieldRow}>
+              <Text style={styles.fieldValueFull}>{location2}</Text>
+            </View>
           </View>
         </View>
 

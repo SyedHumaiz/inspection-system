@@ -87,7 +87,7 @@ export const adminApi = {
 
 // Manager API methods
 export const managerApi = {
-  getDashboardStats: async (projectId?: string) => {
+  getDashboardStats: async (projectId: string) => {
     const response = await axiosInstance.get('/manager/dashboard', { params: { projectId } });
     return response.data;
   },
@@ -132,11 +132,7 @@ export const managerApi = {
     return response.data;
   },
 
-  /** GET /manager/requests?projectId= — projectId required; scoped to that project only */
   getReviewRequests: async (projectId: string) => {
-    if (!projectId) {
-      throw new Error('projectId is required to load review requests');
-    }
     const response = await axiosInstance.get('/manager/requests', { params: { projectId } });
     return response.data || [];
   },

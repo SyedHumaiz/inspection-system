@@ -31,39 +31,59 @@ export const getDashboardStats = async (req: AuthRequest, res: Response): Promis
     const managerId = req.user!.userId;
     const projectId = req.query.projectId as string;
 
-    if (!projectId) {
-      res.status(400).json({ message: 'projectId is required' });
-      return;
+    console.log('[getDashboardStats] Fetching stats for manager:', managerId, 'projectId:', projectId || 'all');
+
+    let projectIds: mongoose.Types.ObjectId[] = [];
+
+    // Handle "undefined" string from frontend or missing projectId
+    const effectiveProjectId = (projectId === 'undefined' || !projectId) ? null : projectId;
+
+    if (effectiveProjectId) {
+      if (!mongoose.Types.ObjectId.isValid(effectiveProjectId)) {
+        res.status(400).json({ message: 'Invalid projectId' });
+        return;
+      }
+      
+      const project = await Project.findById(effectiveProjectId);
+      if (!project || !project.managerIds.some(id => id.toString() === managerId)) {
+        res.status(403).json({ message: 'Access denied to this project' });
+        return;
+      }
+      projectIds = [new mongoose.Types.ObjectId(projectId)];
+    } else {
+      // Find all projects where this user is a manager
+      const projects = await Project.find({ managerIds: managerId });
+      projectIds = projects.map(p => p._id);
     }
 
-    const project = await Project.findById(projectId);
-    if (!project || !project.managerIds.some(id => id.toString() === managerId)) {
-      res.status(403).json({ message: 'Access denied to this project' });
+    if (projectIds.length === 0) {
+      res.json({
+        pendingReviews: 0,
+        totalProjects: 0,
+        totalUsers: 0,
+        totalReports: 0
+      });
       return;
     }
-
-    const projectIds = [new mongoose.Types.ObjectId(projectId)];
 
     // Count pending review requests that belong to reports in the selected projects
     const reportsForProjects = await InspectionReport.find({ projectId: { $in: projectIds } }).select('_id');
     const reportIdsForProjects = reportsForProjects.map(r => r._id);
 
     // One edit request creates (a) a ReportReviewRequest row(s) and (b) report status "pending".
-    // Counting both used to double the dashboard badge vs the review-requests list.
-    // Match the list: unique reports with a pending request for this manager in this project.
     const pendingReviewReportIds = await ReportReviewRequest.distinct('reportId', {
       managerId,
       status: 'pending',
       reportId: { $in: reportIdsForProjects }
     });
 
-    let totalUsersQuery: any;
-    if (projectId) {
-      totalUsersQuery = { role: 'user', projectId: { $in: projectIds } };
-    } else {
-      totalUsersQuery = { role: 'user', $or: [ { projectId: { $in: projectIds } }, { managerId } ] };
-    }
-    const totalUsers = await User.countDocuments(totalUsersQuery);
+    const totalUsers = await User.countDocuments({
+      role: 'user',
+      $or: [
+        { projectId: { $in: projectIds } },
+        { assignedProjects: { $in: projectIds } }
+      ]
+    });
 
     const totalReports = await InspectionReport.countDocuments({
       projectId: { $in: projectIds }
@@ -76,6 +96,7 @@ export const getDashboardStats = async (req: AuthRequest, res: Response): Promis
       totalReports
     });
   } catch (error) {
+    console.error('[getDashboardStats] Error:', error);
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -97,25 +118,39 @@ export const getUsers = async (req: AuthRequest, res: Response): Promise<void> =
     const managerId = req.user!.userId;
     const projectId = req.query.projectId as string;
 
-    if (!projectId) {
-      res.status(400).json({ message: 'projectId is required' });
+    // Handle "undefined" string from frontend or missing projectId
+    const effectiveProjectId = (projectId === 'undefined' || !projectId) ? null : projectId;
+
+    let projectIds: mongoose.Types.ObjectId[] = [];
+
+    if (effectiveProjectId) {
+      if (!mongoose.Types.ObjectId.isValid(effectiveProjectId)) {
+        res.status(400).json({ message: 'Invalid projectId' });
+        return;
+      }
+      const project = await Project.findById(effectiveProjectId);
+      if (!project || !project.managerIds.some(id => id.toString() === managerId)) {
+        res.status(403).json({ message: 'Access denied to this project' });
+        return;
+      }
+      projectIds = [new mongoose.Types.ObjectId(effectiveProjectId)];
+    } else {
+      // Find all projects where this user is a manager
+      const projects = await Project.find({ managerIds: managerId });
+      projectIds = projects.map(p => p._id);
+    }
+
+    if (projectIds.length === 0) {
+      res.json({ data: [] });
       return;
     }
 
-    const project = await Project.findById(projectId);
-    if (!project || !project.managerIds.some(id => id.toString() === managerId)) {
-      res.status(403).json({ message: 'Access denied to this project' });
-      return;
-    }
-
-    const projectObjectId = new mongoose.Types.ObjectId(projectId);
-
-    // Only return users assigned to this specific project
+    // Return users assigned to any of these projects
     const usersQuery = { 
       role: 'user',
       $or: [
-        { projectId: projectObjectId },
-        { assignedProjects: projectObjectId }
+        { projectId: { $in: projectIds } },
+        { assignedProjects: { $in: projectIds } }
       ]
     };
 
@@ -347,18 +382,35 @@ export const getReports = async (req: AuthRequest, res: Response): Promise<void>
     const managerId = req.user!.userId;
     const { page = '1', limit = '10', projectId, contractorName, dateFrom, dateTo } = req.query;
 
-    if (!projectId) {
-      res.status(400).json({ message: 'projectId is required' });
-      return;
+    let projectIdsFilter: any[] = [];
+
+    // Handle "undefined" string from frontend or missing projectId
+    const effectiveProjectId = (projectId === 'undefined' || !projectId) ? null : projectId;
+
+    if (effectiveProjectId) {
+      if (!mongoose.Types.ObjectId.isValid(effectiveProjectId as string)) {
+        res.status(400).json({ message: 'Invalid projectId' });
+        return;
+      }
+      const project = await Project.findById(projectId as string);
+      if (!project || !project.managerIds.some(id => id.toString() === managerId)) {
+        res.status(403).json({ message: 'Access denied to this project' });
+        return;
+      }
+      projectIdsFilter = [new mongoose.Types.ObjectId(projectId as string)];
+    } else {
+      // Find all projects where this user is a manager
+      const projects = await Project.find({ managerIds: managerId });
+      projectIdsFilter = projects.map(p => p._id);
     }
 
-    const project = await Project.findById(projectId as string);
-    if (!project || !project.managerIds.some(id => id.toString() === managerId)) {
-      res.status(403).json({ message: 'Access denied to this project' });
+    if (projectIdsFilter.length === 0) {
+      res.json({
+        data: [],
+        pagination: { page: 1, limit: parseInt(limit as string), totalCount: 0, totalPages: 0 }
+      });
       return;
     }
-
-    const projectIdsFilter = [projectId as string];
     
     const query: any = { projectId: { $in: projectIdsFilter } };
     
@@ -413,42 +465,38 @@ export const getReviewRequests = async (req: AuthRequest, res: Response): Promis
     const managerId = req.user.userId;
     const projectId = req.query.projectId as string;
     
-    console.log('Manager ID:', managerId);
-    console.log('Project ID:', projectId);
+    let projectIds: mongoose.Types.ObjectId[] = [];
 
-    if (!projectId || typeof projectId !== 'string') {
-      res.status(400).json({ message: 'projectId is required' });
+    // Handle "undefined" string from frontend or missing projectId
+    const effectiveProjectId = (projectId === 'undefined' || !projectId) ? null : projectId;
+
+    if (effectiveProjectId) {
+      if (!mongoose.Types.ObjectId.isValid(effectiveProjectId)) {
+        res.status(400).json({ message: 'Invalid projectId' });
+        return;
+      }
+      const project = await Project.findById(projectId);
+      if (!project || !project.managerIds.some(id => id.toString() === managerId)) {
+        res.status(403).json({ message: 'Access denied to this project' });
+        return;
+      }
+      projectIds = [new mongoose.Types.ObjectId(projectId)];
+    } else {
+      // Find all projects where this user is a manager
+      const projects = await Project.find({ managerIds: managerId });
+      projectIds = projects.map(p => p._id);
+    }
+
+    if (projectIds.length === 0) {
+      res.json([]);
       return;
     }
 
-    if (!mongoose.Types.ObjectId.isValid(projectId)) {
-      res.status(400).json({ message: 'Invalid projectId' });
-      return;
-    }
-
-    // Verify project exists and manager has access
-    const project = await Project.findById(projectId);
-    
-    if (!project) {
-      console.log('Project not found');
-      res.status(404).json({ message: 'Project not found' });
-      return;
-    }
-
-    const hasAccess = project.managerIds.some((id: any) => id.toString() === managerId.toString());
-    console.log('Manager has access:', hasAccess);
-    
-    if (!hasAccess) {
-      res.status(403).json({ message: 'Access denied to this project' });
-      return;
-    }
-
-    // Only requests whose report belongs to this project (strict scope — no cross-project leakage)
-    const projectObjectId = new mongoose.Types.ObjectId(projectId);
-    const reportsInProject = await InspectionReport.find({ projectId: projectObjectId })
+    // Only requests whose report belongs to these projects
+    const reportsInProjects = await InspectionReport.find({ projectId: { $in: projectIds } })
       .select('_id')
       .lean();
-    const reportIdsForProject = reportsInProject.map((r) => r._id);
+    const reportIdsForProject = reportsInProjects.map((r) => r._id);
 
     if (reportIdsForProject.length === 0) {
       res.json([]);
@@ -457,7 +505,7 @@ export const getReviewRequests = async (req: AuthRequest, res: Response): Promis
 
     console.log('Fetching review requests for manager scoped to project reports:', {
       managerId,
-      projectId,
+      projectId: projectId || 'all',
       reportCount: reportIdsForProject.length,
     });
 
