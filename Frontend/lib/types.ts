@@ -15,7 +15,8 @@ export interface Manager {
   name: string;
   email: string;
   createdBy: string;
-  assignedProjects: string[];
+  projects: string[];
+  assignedProjects?: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -26,7 +27,9 @@ export interface AppUser {
   email: string;
   createdBy: string;
   createdByType: 'admin' | 'manager';
-  assignedProjects: string[];
+  managerId: string;
+  projectId: string;
+  assignedProjects?: string[];
   createdAt: string;
   updatedAt: string;
 }

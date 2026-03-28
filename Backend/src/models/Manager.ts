@@ -7,7 +7,8 @@ export interface IManager extends Document {
   name: string;
   status: "active" | "inactive";
   createdBy: mongoose.Types.ObjectId; // Admin who created
-  assignedProjects: mongoose.Types.ObjectId[];
+  projects: mongoose.Types.ObjectId[];
+  assignedProjects?: mongoose.Types.ObjectId[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -18,6 +19,7 @@ const ManagerSchema: Schema = new Schema({
   name: { type: String, required: true },
   status: { type: String, enum: ["active", "inactive"], default: "active" },
   createdBy: { type: Schema.Types.ObjectId, ref: 'Admin', required: true },
+  projects: [{ type: Schema.Types.ObjectId, ref: 'Project' }],
   assignedProjects: [{ type: Schema.Types.ObjectId, ref: 'Project' }],
 }, {
   timestamps: true,

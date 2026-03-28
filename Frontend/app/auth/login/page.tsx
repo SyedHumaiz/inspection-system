@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { authApi } from '@/lib/api';
 import { authUtils } from '@/lib/auth';
 
-export default function AdminLoginPage() {
+export default function LoginPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -15,7 +15,7 @@ export default function AdminLoginPage() {
     password: '',
   });
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
@@ -28,17 +28,64 @@ export default function AdminLoginPage() {
     setError('');
     setLoading(true);
 
+    console.log('[LoginPage] ========== LOGIN ATTEMPT START =========');
+    console.log('[LoginPage] Form submission:', { email: formData.email, passwordLength: formData.password.length });
+    console.log('[LoginPage] Raw email value:', JSON.stringify(formData.email));
+    console.log('[LoginPage] Raw password value:', JSON.stringify(formData.password.substring(0, 1) + '[...]'));
+
     try {
       const response = await authApi.login(formData.email, formData.password);
+      console.log('[LoginPage] Login response:', response);
 
-      if (response.user) {
+      if (response.user && response.role) {
         authUtils.setUser(response.user);
-        router.push('/dashboard/admin');
+        
+        // Redirect based on role returned from backend
+        if (response.role === 'admin') {
+          router.push('/dashboard/admin');
+        } else if (response.role === 'manager') {
+          router.push('/dashboard/manager');
+        } else if (response.role === 'user') {
+          router.push('/dashboard/user');
+        }
       } else {
+        console.warn('[LoginPage] Missing user or role in response');
         setError('Login failed. Please try again.');
       }
     } catch (err: any) {
-      setError(err.message || 'An error occurred during login');
+      console.error('[LoginPage] ========== LOGIN ERROR DETAILS =========');
+      console.error('[LoginPage] Error type:', err?.constructor?.name || typeof err);
+      console.error('[LoginPage] HTTP Status:', err.response?.status);
+      console.error('[LoginPage] Response data:', JSON.stringify(err.response?.data, null, 2));
+      console.error('[LoginPage] Response headers:', err.response?.headers);
+      console.error('[LoginPage] Request content-type:', err.config?.headers?.['Content-Type']);
+      console.error('[LoginPage] Request data:', JSON.stringify(err.config?.data, null, 2));
+      
+      // Try to extract meaningful error message
+      let errorMessage = 'An error occurred during login';
+      
+      if (err.response?.status === 400 && err.response?.data?.errors) {
+        console.error('[LoginPage] VALIDATION ERROR - Backend rejected the request:');
+        err.response.data.errors.forEach((e: any, idx: number) => {
+          console.error(`  [${idx}] Code: ${e.code}, Message: ${e.message}, Path: ${e.path}`);
+        });
+        errorMessage = 'Validation error: ' + err.response.data.errors
+          .map((e: any) => `${e.path}: ${e.message}`)
+          .join('; ');
+      } else if (err.response?.data?.message) {
+        errorMessage = err.response.data.message;
+        console.log('[LoginPage] Message from backend:', errorMessage);
+      } else if (err.response?.status === 401) {
+        errorMessage = 'Invalid email or password';
+      } else if (err.response?.status === 403) {
+        errorMessage = 'Account is inactive. Contact admin.';
+      } else {
+        errorMessage = `Server error (${err.response?.status || 'unknown'}): ${err.message}`;
+      }
+      
+      console.error('[LoginPage] Final error message:', errorMessage);
+      console.error('[LoginPage] ========== LOGIN ERROR END =========');
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -52,7 +99,7 @@ export default function AdminLoginPage() {
           {/* Header */}
           <div className="bg-linear-to-r from-blue-600 to-blue-700 px-6 py-8">
             <h1 className="text-3xl font-bold text-white text-center">
-              Admin Portal
+              System Login
             </h1>
             <p className="text-blue-100 text-center mt-2">Construction Inspection System</p>
           </div>
@@ -80,7 +127,7 @@ export default function AdminLoginPage() {
                 required
                 disabled={loading}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition disabled:bg-gray-50 disabled:cursor-not-allowed text-gray-900 font-medium placeholder:text-gray-500"
-                placeholder="admin@example.com"
+                placeholder="name@example.com"
               />
             </div>
 
@@ -123,9 +170,9 @@ export default function AdminLoginPage() {
 
             {/* Signup Link */}
             <p className="text-center text-gray-600 text-sm">
-              Don't have an account?{' '}
+              Don't have an admin account?{' '}
               <Link href="/auth/signup" className="text-blue-600 hover:text-blue-700 font-semibold">
-                Sign up here
+                Sign up admin
               </Link>
             </p>
           </form>
@@ -133,7 +180,7 @@ export default function AdminLoginPage() {
           {/* Footer */}
           <div className="bg-gray-50 px-6 py-4 border-t border-gray-200">
             <p className="text-center text-xs text-gray-500">
-              For admin access only. Unauthorized access is prohibited.
+              Authorized access only. System activity is logged.
             </p>
           </div>
         </div>

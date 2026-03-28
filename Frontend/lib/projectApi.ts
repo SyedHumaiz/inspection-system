@@ -83,6 +83,71 @@ export const projectApi = {
       throw error;
     }
   },
+
+  // Get single project with populated managers/users
+  getProjectById: async (projectId: string): Promise<Project> => {
+    try {
+      const response = await axiosInstance.get<any>(`/admin/projects/${projectId}`);
+      return response.data.project || response.data;
+    } catch (error) {
+      console.error('Error fetching project:', error);
+      throw error;
+    }
+  },
+
+  // Get available managers (active, not assigned to any project)
+  getAvailableManagers: async (projectId: string): Promise<Manager[]> => {
+    try {
+      const response = await axiosInstance.get<any>(`/admin/projects/${projectId}/available-managers`);
+      return response.data.data || [];
+    } catch (error) {
+      console.error('Error fetching available managers:', error);
+      throw error;
+    }
+  },
+
+  // Get available users (active, not assigned to any project)
+  getAvailableUsers: async (projectId: string): Promise<AppUser[]> => {
+    try {
+      const response = await axiosInstance.get<any>(`/admin/projects/${projectId}/available-users`);
+      return response.data.data || [];
+    } catch (error) {
+      console.error('Error fetching available users:', error);
+      throw error;
+    }
+  },
+
+  // Assign single manager/user to project
+  assignToProjectDetail: async (projectId: string, entityType: 'manager' | 'user', entityId: string): Promise<Project> => {
+    try {
+      await axiosInstance.post<any>(`/admin/projects/${projectId}/assign`, {
+        entityType,
+        entityId,
+      });
+
+      // Fetch populated project to ensure manager/user objects are present
+      return await projectApi.getProjectById(projectId);
+    } catch (error) {
+      console.error('Error assigning to project:', error);
+      throw error;
+    }
+  },
+
+  // Unassign manager/user from project
+  unassignFromProject: async (projectId: string, entityType: 'manager' | 'user', entityId: string): Promise<Project> => {
+    try {
+      await axiosInstance.post<any>(`/admin/projects/${projectId}/unassign`, {
+        entityType,
+        entityId,
+      });
+
+      // Fetch populated project to ensure manager/user objects are present
+      return await projectApi.getProjectById(projectId);
+    } catch (error) {
+      console.error('Error unassigning from project:', error);
+      throw error;
+    }
+  },
 };
 
 export default projectApi;

@@ -9,6 +9,9 @@ export interface AdminUser {
   entityType: string;
 }
 
+export type ManagerUser = AdminUser;
+export type SiteUser = AdminUser;
+
 export const authUtils = {
   // Store user
   setUser: (user: AdminUser) => {

@@ -1,0 +1,336 @@
+'use client';
+
+import { useState, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
+import { userApi } from '@/lib/api';
+import SignaturePad, { SignaturePadRef } from '@/components/signature/SignaturePad';
+import type { ReportData } from '@/lib/pdfPopulate';
+import toast from 'react-hot-toast';
+
+export default function CreateReport() {
+  const router = useRouter();
+  const [project, setProject] = useState<any>(null);
+  const [configs, setConfigs] = useState<any>({ plots: [], contractors: [], towers: [] });
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Signature refs
+  const contractorSigRef = useRef<SignaturePadRef>(null);
+  const clientSigRef = useRef<SignaturePadRef>(null);
+  const consultantSigRef = useRef<SignaturePadRef>(null);
+
+  const [formData, setFormData] = useState({
+    title: '',
+    description: '',
+    plotNo: '',
+    towerId: '',
+    contractorName: '',
+    clientName: '',
+    drawingRef: '',
+    levelStage: '',
+    consultantName: '',
+    consultantRep: '',
+    consultantCell: '',
+    remarks: '',
+    inspectionDate: new Date().toISOString().split('T')[0],
+  });
+
+  const [previewIR, setPreviewIR] = useState('');
+
+  useEffect(() => {
+    fetchInitialData();
+  }, []);
+
+  const fetchInitialData = async () => {
+    try {
+      const projRes = await userApi.getMyProject();
+      setProject(projRes.project);
+      
+      const configRes = await userApi.getReportConfigs(projRes.project._id);
+      setConfigs(configRes.data);
+    } catch (error) {
+      toast.error('Failed to load project configuration');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleTowerChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const towerId = e.target.value;
+    const tower = configs.towers.find((t: any) => t._id === towerId);
+    
+    setFormData({ ...formData, towerId });
+    
+    if (tower) {
+      const nextNum = (tower.currentSequence + 1).toString().padStart(3, '0');
+      setPreviewIR(`${tower.code}-${nextNum}`);
+    } else {
+      setPreviewIR('');
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const missing =
+      !formData.towerId ||
+      !formData.plotNo ||
+      !formData.contractorName ||
+      !formData.inspectionDate ||
+      !formData.clientName ||
+      !formData.consultantName ||
+      !formData.consultantRep ||
+      !formData.consultantCell ||
+      !formData.drawingRef ||
+      !formData.levelStage ||
+      !formData.title ||
+      !formData.remarks;
+
+    if (missing) {
+      toast.error('Please fill all required fields before submitting');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      // Extract signatures from refs before submitting
+      const capturedSignatures = {
+        contractor: contractorSigRef.current?.getDataURL() ?? null,
+        client: clientSigRef.current?.getDataURL() ?? null,
+        consultant: consultantSigRef.current?.getDataURL() ?? null,
+      };
+
+      // Only include signatures that have actual data, remove null/undefined
+      const signatures: Record<string, string> = {};
+      if (capturedSignatures.contractor) signatures.contractor = capturedSignatures.contractor;
+      if (capturedSignatures.client) signatures.client = capturedSignatures.client;
+      if (capturedSignatures.consultant) signatures.consultant = capturedSignatures.consultant;
+
+      console.log('[FORM] Captured signatures:', {
+        contractor: capturedSignatures.contractor ? `Present (${capturedSignatures.contractor.length} chars)` : 'Missing',
+        client: capturedSignatures.client ? `Present (${capturedSignatures.client.length} chars)` : 'Missing',
+        consultant: capturedSignatures.consultant ? `Present (${capturedSignatures.consultant.length} chars)` : 'Missing',
+        finalObject: signatures,
+      });
+
+      const tower = configs.towers.find((t: any) => t._id === formData.towerId);
+      const payload = {
+        ...formData,
+        description: formData.description || '',
+        projectId: project?._id,
+        towerName: tower?.value || '',
+        signatures: Object.keys(signatures).length > 0 ? signatures : undefined,
+      };
+      
+      console.log('[FORM] Final payload before API call:', {
+        title: payload.title,
+        hasSignatures: !!payload.signatures,
+        signatureKeys: payload.signatures ? Object.keys(payload.signatures) : [],
+        contractorSigLength: payload.signatures?.contractor ? payload.signatures.contractor.length : 'none',
+        clientSigLength: payload.signatures?.client ? payload.signatures.client.length : 'none',
+        consultantSigLength: payload.signatures?.consultant ? payload.signatures.consultant.length : 'none',
+      });
+      
+      await userApi.createReport(payload);
+      toast.success('Report submitted successfully');
+      router.push('/dashboard/user/reports');
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Action failed');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loading) return <div className="p-20 text-center text-gray-400 font-black uppercase tracking-widest text-[10px]">Registry Access Booting...</div>;
+
+  return (
+    <div className="min-h-screen bg-[#F9FAFB] p-6">
+      <div className="max-w-4xl mx-auto pb-20">
+        <div className="flex items-center space-x-6 mb-8">
+          <button onClick={() => router.back()} className="p-3 bg-white border border-gray-200 hover:border-black rounded-xl transition-all shadow-sm">
+            <svg className="w-5 h-5 text-gray-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+          </button>
+          <div>
+            <h1 className="text-3xl font-black text-gray-900 leading-tight tracking-tighter">
+              Generate <span className="text-[#2563EB]">Inspection Report</span>
+            </h1>
+            <p className="text-gray-500 font-bold text-[10px] tracking-[0.2em] mt-2 uppercase">
+              {project?.name} // {project?.location}
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Project & Reference Info */}
+          <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6">
+            <h2 className="text-lg font-black text-gray-900 mb-4 uppercase tracking-tight">Project & Reference</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="md:col-span-2">
+                <label className="text-sm font-semibold text-gray-700 mb-2 block uppercase tracking-wide">Project</label>
+                <div className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg p-3 text-sm font-semibold text-gray-900">
+                  {project?.name} <span className="text-gray-500 font-normal">// {project?.location}</span>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold text-gray-700 mb-2 block uppercase tracking-wide">Tower / Block *</label>
+                <select required value={formData.towerId} onChange={handleTowerChange}>
+                  <option value="">Select block</option>
+                  {configs.towers.map((t: any) => <option key={t._id} value={t._id}>{t.value}</option>)}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold text-gray-700 mb-2 block uppercase tracking-wide">Plot Reference *</label>
+                <select required value={formData.plotNo} onChange={e => setFormData({ ...formData, plotNo: e.target.value })}>
+                  <option value="">Select plot</option>
+                  {configs.plots.map((p: any) => <option key={p._id} value={p.value}>{p.value}</option>)}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold text-gray-700 mb-2 block uppercase tracking-wide">Expected IR Number</label>
+                <div className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg p-3 text-sm font-semibold text-gray-900 font-mono">
+                  {previewIR || 'Auto-generated'}
+                </div>
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold text-gray-700 mb-2 block uppercase tracking-wide">Inspection Date *</label>
+                <input
+                  required
+                  type="date"
+                  value={formData.inspectionDate}
+                  onChange={e => setFormData({ ...formData, inspectionDate: e.target.value })}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Parties Information */}
+          <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6">
+            <h2 className="text-lg font-black text-gray-900 mb-4 uppercase tracking-tight">Parties Information</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="md:col-span-2">
+                <label className="text-sm font-semibold text-gray-700 mb-2 block uppercase tracking-wide">Prime Contractor *</label>
+                <select required value={formData.contractorName} onChange={e => setFormData({ ...formData, contractorName: e.target.value })}>
+                  <option value="">Select entity</option>
+                  {configs.contractors.map((c: any) => <option key={c._id} value={c.value}>{c.value}</option>)}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold text-gray-700 mb-2 block uppercase tracking-wide">Client Name *</label>
+                <input required type="text" value={formData.clientName} onChange={e => setFormData({ ...formData, clientName: e.target.value })} placeholder="Enter client name" />
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold text-gray-700 mb-2 block uppercase tracking-wide">Consultant Name *</label>
+                <input required type="text" value={formData.consultantName} onChange={e => setFormData({ ...formData, consultantName: e.target.value })} placeholder="Enter consultant name" />
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold text-gray-700 mb-2 block uppercase tracking-wide">Consultant Representative *</label>
+                <input required type="text" value={formData.consultantRep} onChange={e => setFormData({ ...formData, consultantRep: e.target.value })} placeholder="Enter representative name" />
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold text-gray-700 mb-2 block uppercase tracking-wide">Consultant Cell No. *</label>
+                <input required type="text" value={formData.consultantCell} onChange={e => setFormData({ ...formData, consultantCell: e.target.value })} placeholder="+91XXXXXXXXXX" />
+              </div>
+            </div>
+          </div>
+
+          {/* Inspection Details */}
+          <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6">
+            <h2 className="text-lg font-black text-gray-900 mb-4 uppercase tracking-tight">Inspection Details</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="md:col-span-2">
+                <label className="text-sm font-semibold text-gray-700 mb-2 block uppercase tracking-wide">Inspection Title *</label>
+                <input required type="text" value={formData.title} onChange={e => setFormData({ ...formData, title: e.target.value })} placeholder="Ex: Reinforcement Check for Slab S1" />
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold text-gray-700 mb-2 block uppercase tracking-wide">Drawing Reference *</label>
+                <input required type="text" value={formData.drawingRef} onChange={e => setFormData({ ...formData, drawingRef: e.target.value })} placeholder="Ex: AR-DWG-001" />
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold text-gray-700 mb-2 block uppercase tracking-wide">Level / Stage *</label>
+                <input required type="text" value={formData.levelStage} onChange={e => setFormData({ ...formData, levelStage: e.target.value })} placeholder="Ex: Ground Floor" />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="text-sm font-semibold text-gray-700 mb-2 block uppercase tracking-wide">Remarks / Observation *</label>
+                <textarea required rows={4} value={formData.remarks} onChange={e => setFormData({ ...formData, remarks: e.target.value })} placeholder="Write clear and objective observations..." className="resize-none" />
+              </div>
+            </div>
+          </div>
+
+          {/* Signatures */}
+          <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6">
+            <h2 className="text-lg font-black text-gray-900 mb-6 uppercase tracking-tight">Signatures</h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div>
+                <label className="text-sm font-semibold text-gray-700 mb-3 block uppercase tracking-wide">Contractor Representative</label>
+                <SignaturePad ref={contractorSigRef} className="w-full" />
+                <button
+                  type="button"
+                  onClick={() => contractorSigRef.current?.clear()}
+                  className="mt-2 px-3 py-1 text-xs rounded border border-gray-300 text-gray-600 hover:bg-gray-50 transition"
+                >
+                  Clear
+                </button>
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold text-gray-700 mb-3 block uppercase tracking-wide">Client Representative</label>
+                <SignaturePad ref={clientSigRef} className="w-full" />
+                <button
+                  type="button"
+                  onClick={() => clientSigRef.current?.clear()}
+                  className="mt-2 px-3 py-1 text-xs rounded border border-gray-300 text-gray-600 hover:bg-gray-50 transition"
+                >
+                  Clear
+                </button>
+              </div>
+
+              <div>
+                <label className="text-sm font-semibold text-gray-700 mb-3 block uppercase tracking-wide">Consultant Representative</label>
+                <SignaturePad ref={consultantSigRef} className="w-full" />
+                <button
+                  type="button"
+                  onClick={() => consultantSigRef.current?.clear()}
+                  className="mt-2 px-3 py-1 text-xs rounded border border-gray-300 text-gray-600 hover:bg-gray-50 transition"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+            <p className="text-xs text-gray-500 mt-4 uppercase tracking-wide">Signatures are optional. Draw in each box or leave blank.</p>
+          </div>
+
+          {/* Form Actions */}
+          <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-sm p-6 flex items-center justify-between gap-4">
+            <button
+              type="button"
+              onClick={() => router.back()}
+              className="px-6 py-3 rounded-lg border border-[#E5E7EB] text-gray-700 hover:bg-gray-50 transition font-semibold uppercase tracking-wide text-sm"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="px-8 py-3 rounded-lg bg-[#2563EB] text-white hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition font-semibold uppercase tracking-wide text-sm"
+            >
+              {submitting ? 'Submitting...' : 'Submit Report'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

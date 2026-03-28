@@ -2,14 +2,14 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #000000; /* Force pure black for general text */
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-geist-sans), Inter, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), monospace;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -22,5 +22,68 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  antialiased: true;
+}
+
+/* HIGH-CONTRAST HEADINGS */
+h1, h2, h3, h4, h5, h6 {
+  color: #000000 !important;
+  font-weight: 800 !important;
+}
+
+/* STRICT UI FIXES FOR INPUT FIELDS - HIGH CONTRAST VERSION */
+input, select, textarea {
+  background-color: #ffffff !important;
+  color: #000000 !important; /* Pure black text for input */
+  border: 1px solid #999999 !important; /* Darker grey border for clarity */
+  border-radius: 8px !important;
+  padding: 12px 14px !important;
+  transition: all 0.2s ease !important;
+  outline: none !important;
+  font-size: 15px !important;
+  font-weight: 600 !important; /* Semi-bold for better readability */
+  width: 100%;
+}
+
+input:focus, select:focus, textarea:focus {
+  border: 2px solid #000000 !important; /* Stronger focus border */
+  box-shadow: none !important;
+}
+
+input::placeholder, textarea::placeholder {
+  color: #666666 !important; /* Darker gray for placeholder but distinct from values */
+}
+
+/* Disabled styling - still must be readable */
+input:disabled, select:disabled, textarea:disabled {
+  background-color: #f3f4f6 !important;
+  color: #000000 !important;
+  border-color: #d1d5db !important;
+  opacity: 0.8;
+  cursor: not-allowed !important;
+}
+
+label {
+  display: block;
+  font-size: 14px;
+  font-weight: 800; /* Heavy weight for visibility */
+  color: #000000 !important; /* Pure black labels */
+  margin-bottom: 8px;
+  text-transform: uppercase; /* Matching manager panel header style */
+  letter-spacing: 0.05em;
+}
+
+.section-header {
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: #000000 !important;
+  border-bottom: 2px solid #000000; /* Strong underline separator */
+  padding-bottom: 12px;
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
 }

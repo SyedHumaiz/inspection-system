@@ -1,0 +1,17 @@
+[dotenv@17.3.1] injecting env (4) from .env -- tip: ⚙️  override existing env vars with { override: true }
+Connected to DB
+USER DATA:
+User: humaiz, assignedProjects: ["69c37a91e7c4310878d71932"]
+User: humaiz, assignedProjects: ["69c37a91e7c4310878d71932"]
+User: mustafa, assignedProjects: ["69c4c39453727d3830569a02"]
+User: zarrar khan, assignedProjects: ["69c375f26ef3d758e2425c2a"]
+User: chaudary, assignedProjects: ["69c375f26ef3d758e2425c2a"]
+MANAGER DATA:
+Manager: mustafa, assignedProjects: ["69c375f26ef3d758e2425c2a"]
+Manager: asdasd, assignedProjects: ["69c375f26ef3d758e2425c2a"]
+Manager: shagufta, assignedProjects: ["69c375f26ef3d758e2425c2a"]
+Manager: huazaifa, assignedProjects: ["69c375f26ef3d758e2425c2a"]
+ALL PROJECTS:
+Project: 7 towers, _id: 69c375f26ef3d758e2425c2a
+Project: avenune 54, _id: 69c37a91e7c4310878d71932
+Project: avennue 52, _id: 69c4c39453727d3830569a02

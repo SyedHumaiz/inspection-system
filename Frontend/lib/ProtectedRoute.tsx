@@ -4,40 +4,62 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { authUtils } from '@/lib/auth';
 
+import { authApi } from '@/lib/api';
+
 interface ProtectedRouteProps {
   children: React.ReactNode;
   allowedRoles?: string[];
+  requiredRole?: string;
 }
 
-export function ProtectedRoute({ children, allowedRoles = ['admin'] }: ProtectedRouteProps) {
+export function ProtectedRoute({ children, allowedRoles, requiredRole }: ProtectedRouteProps) {
+  const roles = allowedRoles ?? (requiredRole ? [requiredRole] : ['admin']);
   const router = useRouter();
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const checkAuth = () => {
-      const user = authUtils.getUser();
+    let isMounted = true;
+    
+    const checkAuth = async () => {
+      try {
+        // Fetch the genuine session from the backend via HTTP-Only cookie
+        const response = await authApi.me();
+        
+        if (!isMounted) return;
+        
+        const user = response.user;
+        
+        // Update local cache just in case
+        authUtils.setUser(user);
+        
+        // Check if user role is in allowed roles
+        const userRole = user?.role ?? '';
+        if (roles && !roles.includes(userRole)) {
+          console.warn('User lacks required role', roles, userRole);
+          router.push('/');
+          return;
+        }
 
-      // Check if user exists (indicates logged in)
-      if (!authUtils.isAuthenticated()) {
-        authUtils.logout();
+        setIsAuthorized(true);
+      } catch (error) {
+        if (!isMounted) return;
+        console.error('Auth verification failed', error);
+        await authUtils.logout();
         router.push('/auth/login');
-        return;
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
       }
-
-      // Check if user role is in allowed roles
-      const userRole = user?.role ?? '';
-      if (allowedRoles && !allowedRoles.includes(userRole)) {
-        router.push('/');
-        return;
-      }
-
-      setIsAuthorized(true);
-      setIsLoading(false);
     };
 
     checkAuth();
-  }, [router, allowedRoles]);
+    
+    return () => {
+      isMounted = false;
+    };
+  }, [router, roles]);
 
   if (isLoading) {
     return (

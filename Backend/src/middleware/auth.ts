@@ -19,7 +19,7 @@ export const authenticateToken = (req: AuthRequest, res: Response, next: NextFun
     return;
   }
 
-  jwt.verify(token, process.env.JWT_SECRET || 'secret', (err, decoded) => {
+  jwt.verify(token, process.env.JWT_SECRET || 'secret', (err: jwt.VerifyErrors | null, decoded: object | string | undefined) => {
     if (err) {
       res.status(403).json({ message: 'Invalid or expired token' });
       return;

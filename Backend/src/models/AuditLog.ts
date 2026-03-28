@@ -1,7 +1,7 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
 export type ActorType = 'admin' | 'manager' | 'user';
-export type ActionType = 'CREATE_PROJECT' | 'UPDATE_PROJECT' | 'CREATE_MANAGER' | 'CREATE_USER' | 'UPDATE_MANAGER_STATUS' | 'UPDATE_USER_STATUS' | 'ASSIGN_PROJECT' | 'LOGIN' | 'CREATE_REPORT' | 'APPROVE_REPORT' | 'REJECT_REPORT';
+export type ActionType = 'CREATE_PROJECT' | 'UPDATE_PROJECT' | 'CREATE_MANAGER' | 'CREATE_USER' | 'UPDATE_MANAGER_STATUS' | 'UPDATE_USER_STATUS' | 'STATUS_CHANGED' | 'ASSIGN_PROJECT' | 'UNASSIGN_PROJECT' | 'LOGIN' | 'CREATE_REPORT' | 'APPROVE_REPORT' | 'REJECT_REPORT' | 'REQUEST_EDIT' | 'UPDATE_REPORT';
 export type TargetType = 'project' | 'user' | 'manager' | 'report' | 'admin';
 
 export interface IAuditLog extends Document {
@@ -18,7 +18,7 @@ export interface IAuditLog extends Document {
 const AuditLogSchema: Schema = new Schema({
   actorId: { type: Schema.Types.ObjectId, required: true },
   actorType: { type: String, enum: ['admin', 'manager', 'user'], required: true },
-  action: { type: String, enum: ['CREATE_PROJECT', 'UPDATE_PROJECT', 'CREATE_MANAGER', 'CREATE_USER', 'ASSIGN_PROJECT', 'LOGIN', 'CREATE_REPORT', 'APPROVE_REPORT', 'REJECT_REPORT'], required: true },
+  action: { type: String, enum: ['CREATE_PROJECT', 'UPDATE_PROJECT', 'CREATE_MANAGER', 'CREATE_USER', 'UPDATE_MANAGER_STATUS', 'UPDATE_USER_STATUS', 'STATUS_CHANGED', 'ASSIGN_PROJECT', 'UNASSIGN_PROJECT', 'LOGIN', 'CREATE_REPORT', 'APPROVE_REPORT', 'REJECT_REPORT', 'REQUEST_EDIT', 'UPDATE_REPORT'], required: true },
   targetType: { type: String, enum: ['project', 'user', 'manager', 'report', 'admin'], required: true },
   targetId: { type: Schema.Types.ObjectId, required: true },
   details: { type: String },

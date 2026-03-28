@@ -2,24 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import { ProtectedRoute } from '@/lib/ProtectedRoute';
-import { Project, Manager, AppUser, Admin } from '@/lib/types';
+import { Project } from '@/lib/types';
 import projectApi from '@/lib/projectApi';
 import { ProjectCard } from '@/components/ProjectCard';
 import { ProjectModal } from '@/components/ProjectModal';
-import { AssignModal } from '@/components/AssignModal';
 
 function ProjectsContent() {
   const [projects, setProjects] = useState<Project[]>([]);
-  const [managers, setManagers] = useState<Manager[]>([]);
-  const [users, setUsers] = useState<AppUser[]>([]);
-  const [admins, setAdmins] = useState<Admin[]>([]);
   
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
-  const [projectModalMode, setProjectModalMode] = useState<'add' | 'edit'>('add');
-  const [selectedProject, setSelectedProject] = useState<Project | undefined>();
-  
-  const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
-  const [selectedProjectForAssign, setSelectedProjectForAssign] = useState<Project | undefined>();
   
   const [isLoading, setIsLoading] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
@@ -33,17 +24,8 @@ function ProjectsContent() {
   const loadData = async () => {
     try {
       setPageLoading(true);
-      const [projectsData, managersData, usersData, adminsData] = await Promise.all([
-        projectApi.getAllProjects(),
-        projectApi.getAllManagers(),
-        projectApi.getAllUsers(),
-        projectApi.getAllAdmins(),
-      ]);
-
+      const projectsData = await projectApi.getAllProjects();
       setProjects(projectsData);
-      setManagers(managersData);
-      setUsers(usersData);
-      setAdmins(adminsData);
     } catch (error) {
       console.error('Error loading data:', error);
       showToast('error', 'Failed to load data');
@@ -58,29 +40,14 @@ function ProjectsContent() {
   };
 
   const handleAddProject = () => {
-    setProjectModalMode('add');
-    setSelectedProject(undefined);
-    setIsProjectModalOpen(true);
-  };
-
-  const handleEditProject = (project: Project) => {
-    setProjectModalMode('edit');
-    setSelectedProject(project);
     setIsProjectModalOpen(true);
   };
 
   const handleProjectModalSubmit = async (name: string, location: string) => {
     try {
       setIsLoading(true);
-      
-      if (projectModalMode === 'add') {
-        await projectApi.createProject(name, location);
-        showToast('success', 'Project created successfully!');
-      } else if (selectedProject) {
-        await projectApi.updateProject(selectedProject._id, name, location);
-        showToast('success', 'Project updated successfully!');
-      }
-      
+      await projectApi.createProject(name, location);
+      showToast('success', 'Project created successfully!');
       setIsProjectModalOpen(false);
       await loadData();
     } catch (error: any) {
@@ -90,43 +57,11 @@ function ProjectsContent() {
     }
   };
 
-  const handleAssignProject = (project: Project) => {
-    setSelectedProjectForAssign(project);
-    setIsAssignModalOpen(true);
-  };
-
-  const handleAssignModalSubmit = async (
-    adminIds: string[],
-    managerIds: string[],
-    userIds: string[]
-  ) => {
-    try {
-      setIsLoading(true);
-      
-      if (selectedProjectForAssign) {
-        await projectApi.assignToProject({
-          projectId: selectedProjectForAssign._id,
-          adminIds,
-          managerIds,
-          userIds,
-        });
-        showToast('success', 'Team members assigned successfully!');
-      }
-      
-      setIsAssignModalOpen(false);
-      await loadData();
-    } catch (error: any) {
-      showToast('error', error.response?.data?.message || 'Failed to assign team members');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   if (pageLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
           <p className="mt-4 text-gray-600">Loading projects...</p>
         </div>
       </div>
@@ -136,7 +71,7 @@ function ProjectsContent() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <div className="bg-white shadow">
+      <div className="bg-white border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex justify-between items-center">
             <div>
@@ -145,7 +80,7 @@ function ProjectsContent() {
             </div>
             <button
               onClick={handleAddProject}
-              className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-medium flex items-center gap-2"
+              className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium flex items-center gap-2 shadow-sm"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -192,7 +127,7 @@ function ProjectsContent() {
             <p className="text-gray-500 mt-1">Get started by creating your first project.</p>
             <button
               onClick={handleAddProject}
-              className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-medium"
+              className="mt-4 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium shadow-sm"
             >
               Create Project
             </button>
@@ -203,32 +138,18 @@ function ProjectsContent() {
               <ProjectCard
                 key={project._id}
                 project={project}
-                onEdit={handleEditProject}
-                onAssign={handleAssignProject}
               />
             ))}
           </div>
         )}
       </main>
 
-      {/* Modals */}
+      {/* Modal */}
       <ProjectModal
         isOpen={isProjectModalOpen}
-        mode={projectModalMode}
-        project={selectedProject}
+        mode="add"
         onClose={() => setIsProjectModalOpen(false)}
         onSubmit={handleProjectModalSubmit}
-        isLoading={isLoading}
-      />
-
-      <AssignModal
-        isOpen={isAssignModalOpen}
-        project={selectedProjectForAssign}
-        managers={managers}
-        users={users}
-        admins={admins}
-        onClose={() => setIsAssignModalOpen(false)}
-        onSubmit={handleAssignModalSubmit}
         isLoading={isLoading}
       />
     </div>
@@ -242,3 +163,4 @@ export default function ProjectsPage() {
     </ProtectedRoute>
   );
 }
+

@@ -41,13 +41,13 @@ function AdminDashboardContent() {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Welcome Section */}
-        <div className="bg-linear-to-r from-blue-600 to-blue-700 rounded-lg shadow-lg p-8 text-white mb-8">
-          <h2 className="text-2xl font-bold mb-2">Welcome, {user?.name}!</h2>
-          <p className="text-blue-100">You are logged in as an Administrator</p>
+        <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-8 mb-8">
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Welcome, {user?.name}!</h2>
+          <p className="text-gray-500">You are logged in as an Administrator</p>
         </div>
 
         {/* User Info Card */}
-        <div className="bg-white rounded-lg shadow p-6 mb-8">
+        <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-6 mb-8">
           <h3 className="text-lg font-semibold text-gray-900 mb-4">Your Information</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
@@ -72,10 +72,10 @@ function AdminDashboardContent() {
         {/* Features Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {/* Projects Card */}
-          <div className="bg-white rounded-lg shadow p-6 hover:shadow-lg transition">
-            <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
+          <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-6 hover:shadow transition">
+            <div className="w-12 h-12 bg-indigo-50 border border-indigo-100 rounded-lg flex items-center justify-center mb-4">
               <svg
-                className="w-6 h-6 text-blue-600"
+                className="w-6 h-6 text-indigo-600"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -90,16 +90,16 @@ function AdminDashboardContent() {
             </div>
             <h3 className="text-lg font-semibold text-gray-900 mb-2">Projects</h3>
             <p className="text-gray-600 text-sm mb-4">Create and manage construction projects</p>
-            <Link href="/dashboard/admin/projects" className="text-blue-600 hover:text-blue-700 font-medium text-sm inline-block">
+            <Link href="/dashboard/admin/projects" className="text-indigo-600 hover:text-indigo-700 font-medium text-sm inline-block">
               Manage Projects →
             </Link>
           </div>
 
           {/* Managers Card */}
-          <div className="bg-white rounded-lg shadow p-6 hover:shadow-lg transition">
-            <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-4">
+          <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-6 hover:shadow transition">
+            <div className="w-12 h-12 bg-indigo-50 border border-indigo-100 rounded-lg flex items-center justify-center mb-4">
               <svg
-                className="w-6 h-6 text-green-600"
+                className="w-6 h-6 text-indigo-600"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -114,16 +114,16 @@ function AdminDashboardContent() {
             </div>
             <h3 className="text-lg font-semibold text-gray-900 mb-2">Managers</h3>
             <p className="text-gray-600 text-sm mb-4">Create and manage manager accounts</p>
-            <Link href="/dashboard/admin/managers" className="text-green-600 hover:text-green-700 font-medium text-sm inline-block">
+            <Link href="/dashboard/admin/managers" className="text-indigo-600 hover:text-indigo-700 font-medium text-sm inline-block">
               Manage Managers →
             </Link>
           </div>
 
           {/* Users Card */}
-          <div className="bg-white rounded-lg shadow p-6 hover:shadow-lg transition">
-            <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-4">
+          <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-6 hover:shadow transition">
+            <div className="w-12 h-12 bg-indigo-50 border border-indigo-100 rounded-lg flex items-center justify-center mb-4">
               <svg
-                className="w-6 h-6 text-purple-600"
+                className="w-6 h-6 text-indigo-600"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -138,16 +138,16 @@ function AdminDashboardContent() {
             </div>
             <h3 className="text-lg font-semibold text-gray-900 mb-2">Users</h3>
             <p className="text-gray-600 text-sm mb-4">Create and manage site engineer accounts</p>
-            <Link href="/dashboard/admin/users" className="text-purple-600 hover:text-purple-700 font-medium text-sm inline-block">
+            <Link href="/dashboard/admin/users" className="text-indigo-600 hover:text-indigo-700 font-medium text-sm inline-block">
               Manage Users →
             </Link>
           </div>
 
           {/* Audit Logs Card */}
-          <div className="bg-white rounded-lg shadow p-6 hover:shadow-lg transition">
-            <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mb-4">
+          <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-6 hover:shadow transition">
+            <div className="w-12 h-12 bg-indigo-50 border border-indigo-100 rounded-lg flex items-center justify-center mb-4">
               <svg
-                className="w-6 h-6 text-orange-600"
+                className="w-6 h-6 text-indigo-600"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -162,16 +162,16 @@ function AdminDashboardContent() {
             </div>
             <h3 className="text-lg font-semibold text-gray-900 mb-2">Audit Logs</h3>
             <p className="text-gray-600 text-sm mb-4">View system activity and audit trail</p>
-            <button className="text-orange-600 hover:text-orange-700 font-medium text-sm">
-              Coming Soon →
-            </button>
+            <Link href="/dashboard/admin/audit-logs" className="text-indigo-600 hover:text-indigo-700 font-medium text-sm inline-block">
+              View Audit Logs →
+            </Link>
           </div>
 
           {/* Reports Card */}
-          <div className="bg-white rounded-lg shadow p-6 hover:shadow-lg transition">
-            <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center mb-4">
+          <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-6 hover:shadow transition">
+            <div className="w-12 h-12 bg-indigo-50 border border-indigo-100 rounded-lg flex items-center justify-center mb-4">
               <svg
-                className="w-6 h-6 text-red-600"
+                className="w-6 h-6 text-indigo-600"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -186,16 +186,16 @@ function AdminDashboardContent() {
             </div>
             <h3 className="text-lg font-semibold text-gray-900 mb-2">Reports</h3>
             <p className="text-gray-600 text-sm mb-4">View and manage inspection reports</p>
-            <button className="text-red-600 hover:text-red-700 font-medium text-sm">
-              Coming Soon →
-            </button>
+            <Link href="/dashboard/admin/reports" className="text-indigo-600 hover:text-indigo-700 font-medium text-sm inline-block">
+              View Reports →
+            </Link>
           </div>
 
           {/* Settings Card */}
-          <div className="bg-white rounded-lg shadow p-6 hover:shadow-lg transition">
-            <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center mb-4">
+          <div className="bg-white border border-gray-200 rounded-lg shadow-sm p-6 hover:shadow transition">
+            <div className="w-12 h-12 bg-gray-50 border border-gray-100 rounded-lg flex items-center justify-center mb-4">
               <svg
-                className="w-6 h-6 text-gray-600"
+                className="w-6 h-6 text-gray-500"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -217,7 +217,7 @@ function AdminDashboardContent() {
         </div>
 
         {/* Status Section */}
-        <div className="mt-8 bg-white rounded-lg shadow p-6">
+        <div className="mt-8 bg-white border border-gray-200 rounded-lg shadow-sm p-6">
           <h3 className="text-lg font-semibold text-gray-900 mb-4">System Status</h3>
           <div className="space-y-4">
             <div className="flex items-center justify-between">

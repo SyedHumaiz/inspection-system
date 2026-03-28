@@ -10,6 +10,15 @@ export class AuditService {
     details?: string
   ): Promise<void> {
     try {
+      console.log('[AuditService.logAction] Starting audit log creation with:', {
+        actorId,
+        actorType,
+        action,
+        targetType,
+        targetId,
+        details,
+      });
+
       const auditLog = new AuditLog({
         actorId,
         actorType,
@@ -18,9 +27,18 @@ export class AuditService {
         targetId,
         details,
       });
-      await auditLog.save();
+
+      console.log('[AuditService.logAction] AuditLog object created:', auditLog);
+
+      const savedLog = await auditLog.save();
+
+      console.log('[AuditService.logAction] Audit log saved successfully with ID:', savedLog._id);
     } catch (error) {
-      console.error('Failed to log audit action:', error);
+      console.error('[AuditService.logAction] FAILED to log audit action:', {
+        error,
+        errorMessage: error instanceof Error ? error.message : String(error),
+        errorStack: error instanceof Error ? error.stack : undefined,
+      });
     }
   }
 }
