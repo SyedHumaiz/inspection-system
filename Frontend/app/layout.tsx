@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 import { Toaster } from 'react-hot-toast';
+import { ProjectProvider } from "@/lib/ProjectContext";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -28,8 +30,24 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        <link
+          href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700;800;900&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body className="min-h-full flex flex-col">
-        {children}
+        <Script
+          src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"
+          strategy="beforeInteractive"
+        />
+        <Script
+          src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"
+          strategy="beforeInteractive"
+        />
+        <ProjectProvider>
+          {children}
+        </ProjectProvider>
         <Toaster position="top-right" />
       </body>
     </html>

@@ -1,14 +1,13 @@
 'use client';
 
 import { Project } from '@/lib/types';
+import Link from 'next/link';
 
 interface ProjectCardProps {
   project: Project;
-  onEdit: (project: Project) => void;
-  onAssign: (project: Project) => void;
 }
 
-export function ProjectCard({ project, onEdit, onAssign }: ProjectCardProps) {
+export function ProjectCard({ project }: ProjectCardProps) {
   return (
     <div className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow">
       <div className="mb-4">
@@ -31,19 +30,13 @@ export function ProjectCard({ project, onEdit, onAssign }: ProjectCardProps) {
         </div>
       </div>
 
-      <div className="flex gap-2">
-        <button
-          onClick={() => onEdit(project)}
-          className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-medium text-sm"
+      <div className="flex gap-2 flex-col">
+        <Link
+          href={`/dashboard/admin/projects/${project._id}`}
+          className="w-full text-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium text-sm"
         >
-          Edit
-        </button>
-        <button
-          onClick={() => onAssign(project)}
-          className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition font-medium text-sm"
-        >
-          Assign
-        </button>
+          Enter Project
+        </Link>
       </div>
     </div>
   );
