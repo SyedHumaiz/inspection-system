@@ -26,14 +26,11 @@ export function populatePDFTemplate(report: ReportData): void {
 
   // 1. SR No
   const srEl = g('p_sr');
-  if (srEl) srEl.textContent = report.srNo;
+  if (srEl) srEl.textContent = `FAM-${report.srNo}`;
 
-  // 2. Contractor split
-  const [cn1, cn2] = splitTwo(report.contractorName, 32, 48);
-  const cn1El = g('p_contractor');
-  if (cn1El) cn1El.textContent = cn1;
-  const cn2El = g('p_contractor2');
-  if (cn2El) cn2El.textContent = cn2;
+  // 2. Contractor (Single Line)
+  const cnEl = g('p_contractor');
+  if (cnEl) cnEl.textContent = report.contractorName;
 
   // 3. Location split
   const [loc1, loc2] = splitTwo(report.location, 42, 46);
@@ -44,15 +41,15 @@ export function populatePDFTemplate(report: ReportData): void {
 
   // 4. Simple fields
   const fieldMapping: Record<string, string> = {
-    p_ir:             report.irNumber,
-    p_client:         report.clientName,
-    p_drawing:        report.drawingRef || '',
-    p_plot:           report.plotNo,
-    p_level:          report.levelStage || '',
+    p_ir: report.irNumber,
+    p_client: report.clientName,
+    p_drawing: report.drawingRef || '',
+    p_plot: report.plotNo,
+    p_level: report.levelStage || '',
     p_consultantName: report.consultantName,
-    p_consultantRep:  report.consultantRep,
+    p_consultantRep: report.consultantRep,
     p_consultantCell: report.consultantCell,
-    p_date:           formatDate(report.date),
+    p_date: formatDate(report.date),
   };
 
   Object.entries(fieldMapping).forEach(([id, value]) => {
@@ -90,7 +87,7 @@ export function populatePDFTemplate(report: ReportData): void {
   // 6. Signatures
   const signatureMap: Record<string, string | undefined> = {
     pdf_sig_contractor: report.signatures.contractor,
-    pdf_sig_client:     report.signatures.client,
+    pdf_sig_client: report.signatures.client,
     pdf_sig_consultant: report.signatures.consultant,
   };
 

@@ -5,9 +5,11 @@ import { useRouter } from 'next/navigation';
 import { ProtectedRoute } from '@/lib/ProtectedRoute';
 import { managerApi } from '@/lib/api';
 import { useProject } from '@/lib/ProjectContext';
+import { ManagerHeader } from '@/components/ManagerHeader';
 import { toast } from 'react-hot-toast';
 import DownloadPDFButton from '@/components/pdf/DownloadPDFButton';
 import { inspectionReportToPdfData } from '@/lib/pdfReportMap';
+import { generatePDF } from '@/lib/pdfGenerator';
 
 type Report = {
   _id: string;
@@ -44,10 +46,21 @@ function ManagerReportsContent() {
   const [reports, setReports] = useState<Report[]>([]);
   const [pagination, setPagination] = useState<Pagination>({ page: 1, limit: 10, totalCount: 0, totalPages: 1 });
   const [loading, setLoading] = useState(true);
+  const [viewingId, setViewingId] = useState<string | null>(null);
+
+  const handleViewPDF = async (report: any) => {
+    try {
+      setViewingId(report._id);
+      await generatePDF(inspectionReportToPdfData(report), 'view');
+    } catch (error: any) {
+      console.error('[PDF-VIEW] Error:', error);
+      toast.error('Failed to generate PDF view');
+    } finally {
+      setViewingId(null);
+    }
+  };
   
-  const [projects, setProjects] = useState<any[]>([]);
   const [contractors, setContractors] = useState<any[]>([]);
-  
   const [filters, setFilters] = useState({
     projectId: '',
     contractorName: '',
@@ -55,43 +68,26 @@ function ManagerReportsContent() {
     dateTo: ''
   });
 
-  useEffect(() => {
-    // Wait for project context to load
-    if (isProjectLoading) return;
-
-    // Redirect if no project selected
-    if (!activeProject) {
-      router.push('/dashboard/manager/select-project');
-      return;
-    }
-
-    fetchMetadata();
-    fetchReports(1);
-  }, [isProjectLoading, activeProject]);
-
-  const fetchMetadata = async () => {
+  const fetchMetadata = async (projectId?: string) => {
     try {
-      const [projData, contData] = await Promise.all([
-        managerApi.getProjects(),
-        managerApi.getContractors()
-      ]);
-      setProjects(projData);
+      const contData = await managerApi.getContractors(projectId);
       setContractors(contData);
     } catch (error) {
       toast.error('Failed to load filters metadata');
     }
   };
 
-  const fetchReports = async (page: number) => {
+  const fetchReports = async (page: number, overrideFilters?: any) => {
     setLoading(true);
     try {
+      const currentFilters = overrideFilters || filters;
       const params = {
         page,
         limit: pagination.limit,
-        ...(filters.projectId && { projectId: filters.projectId }),
-        ...(filters.contractorName && { contractorName: filters.contractorName }),
-        ...(filters.dateFrom && { dateFrom: filters.dateFrom }),
-        ...(filters.dateTo && { dateTo: filters.dateTo }),
+        ...(currentFilters.projectId && { projectId: currentFilters.projectId }),
+        ...(currentFilters.contractorName && { contractorName: currentFilters.contractorName }),
+        ...(currentFilters.dateFrom && { dateFrom: currentFilters.dateFrom }),
+        ...(currentFilters.dateTo && { dateTo: currentFilters.dateTo }),
       };
       const response = await managerApi.getReports(params);
       setReports(response.data);
@@ -103,31 +99,40 @@ function ManagerReportsContent() {
     }
   };
 
+  useEffect(() => {
+    // Wait for project context to load
+    if (isProjectLoading) return;
+
+    // Redirect if no project selected
+    if (!activeProject) {
+      router.push('/dashboard/manager/select-project');
+      return;
+    }
+
+    // Set initial project filter from context
+    const initialFilters = { ...filters, projectId: activeProject._id };
+    setFilters(initialFilters);
+    
+    fetchMetadata(activeProject._id);
+    fetchReports(1, initialFilters);
+  }, [isProjectLoading, activeProject]);
+
   const handleFilterChange = (e: React.ChangeEvent<HTMLSelectElement | HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFilters(prev => ({ ...prev, [name]: value }));
+    const newFilters = { ...filters, [name]: value };
+    setFilters(newFilters);
+    fetchReports(1, newFilters); // Trigger refresh on change
   };
 
   const resetFilters = () => {
-    setFilters({ projectId: '', contractorName: '', dateFrom: '', dateTo: '' });
+    const reset = { projectId: activeProject?._id || '', contractorName: '', dateFrom: '', dateTo: '' };
+    setFilters(reset);
+    fetchReports(1, reset);
   };
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 py-6 flex justify-between items-center">
-          <div>
-            <h1 className="text-4xl font-black text-gray-900 uppercase tracking-tighter">Inspection Reports</h1>
-            <p className="text-gray-500 text-xs font-bold uppercase tracking-widest mt-1">Manager Review Panel • {pagination.totalCount} Total</p>
-          </div>
-          <button
-            onClick={() => router.push('/dashboard/manager')}
-            className="px-6 py-2 bg-white border-2 border-gray-300 text-gray-700 rounded-lg hover:border-black transition font-black uppercase tracking-wide text-sm"
-          >
-            ← Back
-          </button>
-        </div>
-      </header>
+      <ManagerHeader />
 
       <main className="max-w-7xl mx-auto px-4 py-8">
         
@@ -137,17 +142,9 @@ function ManagerReportsContent() {
           <div className="flex flex-col md:flex-row gap-4 items-end">
             <div className="flex-1">
               <label className="block text-sm font-black text-gray-600 mb-2 uppercase tracking-wide">Project</label>
-              <select
-                name="projectId"
-                value={filters.projectId}
-                onChange={handleFilterChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded focus:ring-indigo-500 focus:border-indigo-500"
-              >
-                <option value="">All Projects</option>
-                {projects.map(p => (
-                  <option key={p._id} value={p._id}>{p.name}</option>
-                ))}
-              </select>
+              <div className="w-full px-3 py-2 border border-gray-200 rounded bg-gray-50 text-gray-400 font-bold text-sm">
+                {activeProject?.name || 'Selected Project'}
+              </div>
             </div>
             <div className="flex-1">
               <label className="block text-sm font-black text-gray-600 mb-2 uppercase tracking-wide">Contractor</label>
@@ -258,19 +255,30 @@ function ManagerReportsContent() {
                     </div>
 
                     {/* Actions */}
-                    <div className="border-t border-gray-100 pt-3 space-y-2">
+                    <div className="border-t border-gray-100 pt-4 flex flex-row items-center justify-end gap-2">
                        <button
-                        onClick={() => alert('View details - Feature coming soon')}
-                        className="w-full px-4 py-2 bg-blue-50 border-2 border-blue-600 text-blue-700 hover:bg-blue-600 hover:text-white rounded-lg text-[10px] font-black uppercase tracking-widest transition-all"
+                        type="button"
+                        onClick={() => handleViewPDF(report)}
+                        disabled={!!viewingId}
+                        className="flex-1 min-w-[120px] px-4 py-2.5 bg-gray-900 text-white hover:bg-black rounded-lg text-[10px] font-black uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm"
                       >
-                        View Details
+                        {viewingId === report._id ? (
+                          <span className="animate-pulse">...</span>
+                        ) : (
+                          <>
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            </svg>
+                            View
+                          </>
+                        )}
                       </button>
-                      <button
-                        onClick={() => alert('Download PDF - Feature coming soon')}
-                        className="w-full px-4 py-2 bg-gray-900 text-white hover:bg-black rounded-lg text-[10px] font-black uppercase tracking-widest transition-all"
-                      >
-                        Download PDF
-                      </button>
+                      <DownloadPDFButton
+                        report={inspectionReportToPdfData(report)}
+                        containerClassName="flex-1 min-w-[120px]"
+                        className="w-full px-4 py-2.5 bg-gray-900 text-white text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-black transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                      />
                     </div>
                   </div>
                 </div>

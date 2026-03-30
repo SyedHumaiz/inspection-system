@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { ProtectedRoute } from '@/lib/ProtectedRoute';
 import auditApi, { AuditLogEntry, AuditLogFilters } from '@/lib/auditApi';
+import { AdminHeader } from '@/components/AdminHeader';
 
 const ACTION_OPTIONS = [
   { value: 'all', label: 'All Actions' },
@@ -240,26 +241,15 @@ function AuditLogsContent() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white shadow-sm border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <button
-                onClick={() => router.push('/dashboard/admin')}
-                className="text-sm text-blue-600 hover:text-blue-700 font-medium mb-2 inline-flex items-center gap-1"
-              >
-                ← Back to Dashboard
-              </button>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Audit Logs</h1>
-              <p className="text-gray-500 text-sm mt-1">Track and analyze all system activities</p>
-            </div>
-            <div className="text-sm text-gray-500">
-              <span className="font-semibold text-gray-900">{total.toLocaleString()}</span> total records
-            </div>
-          </div>
+      <AdminHeader 
+        title="Audit Logs" 
+        subtitle="Track and analyze all system activities" 
+        showBack={true}
+      >
+        <div className="text-sm text-gray-500 font-medium">
+          <span className="font-bold text-gray-900">{total.toLocaleString()}</span> records
         </div>
-      </div>
+      </AdminHeader>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* Filters */}

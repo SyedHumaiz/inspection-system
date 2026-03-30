@@ -13,7 +13,7 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, allowedRoles, requiredRole }: ProtectedRouteProps) {
-  const roles = allowedRoles ?? (requiredRole ? [requiredRole] : ['admin']);
+  const roles = allowedRoles ?? (requiredRole ? [requiredRole] : null);
   const router = useRouter();
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -33,10 +33,15 @@ export function ProtectedRoute({ children, allowedRoles, requiredRole }: Protect
         // Update local cache just in case
         authUtils.setUser(user);
         
-        // Check if user role is in allowed roles
+        // AUTHENTICATION CHECK: Is the user logged in?
+        if (!user) {
+          throw new Error('Not authenticated');
+        }
+
+        // ROLE CHECK: If roles are specified, check if user has one of them
         const userRole = user?.role ?? '';
         if (roles && !roles.includes(userRole)) {
-          console.warn('User lacks required role', roles, userRole);
+          console.warn(`[RBAC] Access Denied: User role '${userRole}' not in allowed list:`, roles);
           router.push('/');
           return;
         }

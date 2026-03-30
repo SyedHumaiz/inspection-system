@@ -8,6 +8,8 @@ import projectApi from '@/lib/projectApi';
 import type { Project } from '@/lib/types';
 import DownloadPDFButton from '@/components/pdf/DownloadPDFButton';
 import { inspectionReportToPdfData } from '@/lib/pdfReportMap';
+import { generatePDF } from '@/lib/pdfGenerator';
+import { AdminHeader } from '@/components/AdminHeader';
 
 // Reusable formatting
 function formatDate(dateStr: string): string {
@@ -138,6 +140,18 @@ function ReportsContent() {
   const [availableContractors, setAvailableContractors] = useState<string[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedReport, setSelectedReport] = useState<InspectionReport | null>(null);
+  const [viewingId, setViewingId] = useState<string | null>(null);
+
+  const handleViewPDF = async (report: InspectionReport) => {
+    try {
+      setViewingId(report._id);
+      await generatePDF(inspectionReportToPdfData(report), 'view');
+    } catch (error: any) {
+      console.error('[PDF-VIEW] Error:', error);
+    } finally {
+      setViewingId(null);
+    }
+  };
 
   // Filters state
   const [projectFilter, setProjectFilter] = useState('all');
@@ -227,26 +241,11 @@ function ReportsContent() {
 
   return (
     <div className="min-h-screen bg-gray-50 print-friendly">
-      {/* Header hidden when printing */}
-      <div className="bg-white shadow-sm border-b border-gray-200 print:hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <button
-                onClick={() => router.push('/dashboard/admin')}
-                className="text-sm text-blue-600 hover:text-blue-700 font-medium mb-2 inline-flex items-center gap-1"
-              >
-                ← Back to Dashboard
-              </button>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Inspection Reports</h1>
-              <p className="text-gray-500 text-sm mt-1">Review and download all system inspection reports</p>
-            </div>
-            <div className="text-sm text-gray-500">
-              <span className="font-semibold text-gray-900">{(total || 0).toLocaleString()}</span> total reports
-            </div>
-          </div>
-        </div>
-      </div>
+      <AdminHeader 
+        title="Inspection Reports" 
+        subtitle="Review and download all system inspection reports" 
+        showBack={true}
+      />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 print:hidden">
         {/* Filters */}
@@ -285,14 +284,14 @@ function ReportsContent() {
               <label className="block text-xs font-medium text-gray-500 mb-1">Search Keywords</label>
               <div className="relative">
                 <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.1} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
                 <input
                   type="text"
-                  placeholder="Search titles/details..."
+                  placeholder="Search by IR Number or keyword..."
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full pl-12 pr-4 py-2.5 border border-gray-300 rounded-lg text-sm bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all shadow-sm"
                 />
               </div>
             </div>
@@ -360,7 +359,7 @@ function ReportsContent() {
                   <th className="px-5 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider sticky top-0 bg-gray-50">Inspector</th>
                   <th className="px-5 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider sticky top-0 bg-gray-50">Date</th>
                   <th className="px-5 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider sticky top-0 bg-gray-50">Status</th>
-                  <th className="px-5 py-3 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider sticky top-0 bg-gray-50">Actions</th>
+                  <th className="px-5 py-3 text-center text-xs font-semibold text-gray-600 uppercase tracking-wider sticky top-0 bg-gray-50">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -398,18 +397,30 @@ function ReportsContent() {
                           {report.status}
                         </span>
                       </td>
-                      <td className="px-5 py-4 text-right">
-                        <div className="inline-flex flex-col sm:flex-row items-stretch sm:items-center gap-2 justify-end">
+                      <td className="px-5 py-4 text-center">
+                        <div className="flex flex-row items-center gap-2 justify-center">
                           <button
                             type="button"
-                            onClick={() => setSelectedReport(report)}
-                            className="inline-flex items-center justify-center px-3 py-1.5 border border-gray-300 shadow-sm text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 transition"
+                            onClick={() => handleViewPDF(report)}
+                            disabled={!!viewingId}
+                            className="flex-1 min-w-[120px] inline-flex items-center justify-center px-4 py-2 bg-gray-900 text-white hover:bg-black rounded-lg text-[10px] font-black uppercase tracking-widest transition-all disabled:opacity-50 gap-2 shadow-sm"
                           >
-                            View
+                            {viewingId === report._id ? (
+                              <span className="animate-pulse">...</span>
+                            ) : (
+                              <>
+                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                                View
+                              </>
+                            )}
                           </button>
                           <DownloadPDFButton
                             report={inspectionReportToPdfData(report)}
-                            className="inline-flex items-center justify-center px-3 py-1.5 bg-gray-900 text-white text-xs font-medium rounded hover:bg-black transition disabled:opacity-50"
+                            containerClassName="flex-1 min-w-[120px]"
+                            className="w-full inline-flex items-center justify-center px-4 py-2 bg-gray-900 text-white text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-black transition-all disabled:opacity-50 gap-2 shadow-sm"
                           />
                         </div>
                       </td>

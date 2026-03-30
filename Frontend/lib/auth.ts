@@ -36,10 +36,9 @@ export const authUtils = {
   // Clear auth data
   logout: async () => {
     try {
-      await fetch('/api/auth/logout', {
-        method: 'POST',
-        credentials: 'include',
-      });
+      // Use dynamic import to avoid circular dependency with api.ts
+      const { authApi } = await import('./api');
+      await authApi.logout();
     } catch (error) {
       console.error('Logout error:', error);
     } finally {

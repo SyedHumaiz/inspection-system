@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   srUnderline: {
-    width: 110,
+    width: 80,
     borderBottomWidth: 2,
     borderBottomColor: '#000',
     height: 18,
@@ -128,8 +128,8 @@ const styles = StyleSheet.create({
   // S4: CONSULTANT ROW
   consultantRow: {
     flexDirection: 'row',
-    marginTop: 35,
-    marginBottom: 35,
+    marginTop: 25,
+    marginBottom: 10,
   },
   consultantCol1: {
     flex: 1,
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
 
   // S5: REMARKS
   remarksContainer: {
-    marginTop: 45,
+    marginTop: 10,
   },
   remarksHeader: {
     flexDirection: 'row',
@@ -179,12 +179,13 @@ const styles = StyleSheet.create({
     minHeight: 22,
     fontSize: 13,
     lineHeight: 1.69,
+    marginBottom: 16,
   },
 
   // S6: SIGNATURES
   signaturesContainer: {
-    marginTop: 'auto',
-    paddingTop: 40,
+    marginTop: 60,
+    paddingTop: 20,
     flexDirection: 'row',
     gap: 28,
   },
@@ -201,7 +202,7 @@ const styles = StyleSheet.create({
     height: 50,
   },
   sigPlaceholder: {
-    marginTop: 30,
+    marginTop: 5,
     width: '80%',
     borderBottomWidth: 2,
     borderBottomColor: '#000',
@@ -261,10 +262,7 @@ export default function InspectionReportPDF({ report }: { report: ReportData }) 
           <View style={styles.col}>
             <View style={styles.fieldRow}>
               <Text style={styles.fieldLabel}>Contractor Name:</Text>
-              <Text style={styles.fieldValue}>{contractor1}</Text>
-            </View>
-            <View style={styles.fieldRow}>
-              <Text style={styles.fieldValueFull}>{contractor2}</Text>
+              <Text style={styles.fieldValue}>{report.contractorName}</Text>
             </View>
             <View style={{ height: 12 }} />
             

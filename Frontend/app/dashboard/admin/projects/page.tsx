@@ -6,6 +6,7 @@ import { Project } from '@/lib/types';
 import projectApi from '@/lib/projectApi';
 import { ProjectCard } from '@/components/ProjectCard';
 import { ProjectModal } from '@/components/ProjectModal';
+import { AdminHeader } from '@/components/AdminHeader';
 
 function ProjectsContent() {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -70,26 +71,21 @@ function ProjectsContent() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900">Projects</h1>
-              <p className="text-gray-600 mt-1">Manage construction inspection projects</p>
-            </div>
-            <button
-              onClick={handleAddProject}
-              className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium flex items-center gap-2 shadow-sm"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-              Add Project
-            </button>
-          </div>
-        </div>
-      </div>
+      <AdminHeader 
+        title="Projects" 
+        subtitle="Manage construction inspection projects" 
+        showBack={true}
+      >
+        <button
+          onClick={handleAddProject}
+          className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium flex items-center gap-2 shadow-sm"
+        >
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+          </svg>
+          Add Project
+        </button>
+      </AdminHeader>
 
       {/* Toast Notification */}
       {toast && (
@@ -163,4 +159,3 @@ export default function ProjectsPage() {
     </ProtectedRoute>
   );
 }
-

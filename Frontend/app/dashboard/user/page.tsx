@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { userApi } from '@/lib/api';
 import toast from 'react-hot-toast';
 import { ProtectedRoute } from '@/lib/ProtectedRoute';
-import { authUtils } from '@/lib/auth';
+import { UserHeader } from '@/components/UserHeader';
 
 function UserDashboardContent() {
   const router = useRouter();
@@ -29,12 +29,6 @@ function UserDashboardContent() {
     }
   };
 
-  const handleLogout = async () => {
-    await authUtils.logout();
-    router.push('/auth/login');
-  };
-
-
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -53,7 +47,8 @@ function UserDashboardContent() {
         </svg>
       ),
       link: '/dashboard/user/reports/create',
-      color: 'bg-sky-50'
+      color: 'bg-sky-50',
+      ctaText: 'Submit New'
     },
     {
       title: 'View History & Edits',
@@ -64,25 +59,14 @@ function UserDashboardContent() {
         </svg>
       ),
       link: '/dashboard/user/reports',
-      color: 'bg-indigo-50'
+      color: 'bg-indigo-50',
+      ctaText: 'View History'
     }
   ];
 
   return (
     <div className="h-screen overflow-hidden flex flex-col bg-gray-50">
-       <header className="bg-white shadow-sm border-b border-gray-100 flex-shrink-0">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-black text-gray-900 tracking-tight">SITE ENGINEER <span className="text-sky-600 underline">PANEL</span></h1>
-          </div>
-          <button
-            onClick={handleLogout}
-            className="px-4 py-2 bg-rose-50 text-rose-600 rounded-lg hover:bg-rose-100 transition font-bold"
-          >
-            Logout
-          </button>
-        </div>
-      </header>
+      <UserHeader />
 
       <main className="flex-1 overflow-auto p-8">
         <div className="max-w-7xl mx-auto">
@@ -95,33 +79,29 @@ function UserDashboardContent() {
           {menuCards.map((card, idx) => (
             <div
               key={idx}
-            className="group relative bg-white p-8 rounded-2xl shadow-sm border border-gray-100 hover:shadow-xl transition-all duration-300 overflow-hidden"
+              onClick={() => router.push(card.link)}
+              className="group relative bg-white p-8 rounded-2xl shadow-sm border border-gray-100 hover:shadow-xl transition-all duration-300 overflow-hidden cursor-pointer"
             >
               <div className={`absolute top-0 right-0 w-32 h-32 -mr-8 -mt-8 rounded-full opacity-10 transition-transform group-hover:scale-110 ${card.color}`}></div>
               
-              <div className="flex items-center space-x-4 mb-4">
-                <div className={`p-4 rounded-xl ${card.color}`}>
-                  {card.icon}
+              <div className="relative z-10">
+                <div className="flex items-center space-x-4 mb-4">
+                  <div className={`p-4 rounded-xl ${card.color} transition-transform group-hover:scale-110 duration-300`}>
+                    {card.icon}
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-bold text-gray-900 group-hover:text-sky-600 transition-colors uppercase tracking-tight">{card.title}</h3>
+                    <p className="text-gray-500 text-sm font-medium">{card.description}</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-xl font-bold text-gray-900 group-hover:text-sky-600 transition-colors uppercase tracking-tight">{card.title}</h3>
-                  <p className="text-gray-500 text-sm font-medium">{card.description}</p>
+
+                <div className="inline-flex items-center justify-center text-sm font-black text-[#2563EB] mt-4 group-hover:translate-x-2 transition-transform gap-2">
+                  {card.ctaText}
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                  </svg>
                 </div>
               </div>
-
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  router.push(card.link);
-                }}
-                className="inline-flex items-center justify-center text-sm font-black text-[#2563EB] mt-4 group-hover:translate-x-2 transition-transform gap-2"
-              >
-                Enter Module
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                </svg>
-              </button>
             </div>
           ))}
         </div>

@@ -2,6 +2,7 @@ import type { ReportData } from '@/lib/pdfPopulate';
 
 /** Map API inspection report (user/manager/admin) to PDF payload — same shape as user panel. */
 export function inspectionReportToPdfData(report: {
+  _id?: string;
   IRNumber?: string;
   contractorName?: string;
   clientName?: string;
@@ -19,8 +20,19 @@ export function inspectionReportToPdfData(report: {
   signatures?: ReportData['signatures'];
 }): ReportData {
   const ir = report.IRNumber || '';
+  
+  // Create deterministic random 4-digit number from _id or IR
+  const seed = report._id || ir || '1234';
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = ((hash << 5) - hash) + seed.charCodeAt(i);
+    hash |= 0;
+  }
+  const rando = Math.abs(hash % 9000) + 1000;
+  const srNo = `${rando}`;
+
   return {
-    srNo: ir,
+    srNo,
     contractorName: report.contractorName || '',
     clientName: report.clientName || '',
     irNumber: ir,

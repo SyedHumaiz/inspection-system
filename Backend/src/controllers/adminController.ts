@@ -365,7 +365,7 @@ export const getManagers = async (req: AuthRequest, res: Response): Promise<void
       .lean();
 
     console.log(`[GET_MANAGERS] Found ${managers.length} managers. First manager projects:`, managers[0]?.projects);
-    
+
     const data = managers.map(manager => ({
       _id: manager._id,
       name: manager.name,
@@ -377,7 +377,7 @@ export const getManagers = async (req: AuthRequest, res: Response): Promise<void
       createdAt: manager.createdAt,
     }));
 
-    res.json({ 
+    res.json({
       data,
       pagination: {
         total,
@@ -441,7 +441,7 @@ export const getUsers = async (req: AuthRequest, res: Response): Promise<void> =
       };
     });
 
-    res.json({ 
+    res.json({
       data,
       pagination: {
         total,
@@ -541,8 +541,8 @@ export const bulkAssignToProject = async (req: AuthRequest, res: Response): Prom
     for (const userId of userIds) {
       const user = await User.findById(userId);
       if (user && user.projectId && !user.projectId.equals(new mongoose.Types.ObjectId(projectId))) {
-        res.status(400).json({ 
-          message: `User ${user.name} is already assigned to another project. A user can only belong to one project.` 
+        res.status(400).json({
+          message: `User ${user.name} is already assigned to another project. A user can only belong to one project.`
         });
         return;
       }
@@ -757,26 +757,25 @@ export const updateUserStatus = async (req: AuthRequest, res: Response): Promise
 
 export const getAvailableManagers = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const projectId = req.params.projectId;
-    
-    // Get all active managers (can be assigned to multiple projects)
-    const availableManagers = await Manager.find({
-      status: 'active'
-    }).select('-password');
+    const projectId = Array.isArray(req.params.projectId) ? req.params.projectId[0] : req.params.projectId;
 
     // Get current project's assigned managers
     const project = await Project.findById(projectId);
-    const assignedManagerIds = project?.managerIds || [];
+    if (!project) {
+      res.status(404).json({ message: 'Project not found' });
+      return;
+    }
 
-    const managersWithAssignedStatus = availableManagers.map(manager => ({
-      _id: manager._id,
-      name: manager.name,
-      email: manager.email,
-      status: manager.status,
-      isAssigned: assignedManagerIds.some(id => id.equals(manager._id)),
-    }));
+    const assignedManagerIds = project.managerIds || [];
 
-    res.json({ data: managersWithAssignedStatus });
+    // Get all active managers (NOT in the current project yet)
+    // We explicitly cast to ensure MongoDB $nin works correctly
+    const availableManagers = await Manager.find({
+      status: 'active',
+      _id: { $nin: assignedManagerIds }
+    }).select('-password');
+
+    res.json({ data: availableManagers });
   } catch (error) {
     console.error('[GET] /api/projects/:projectId/available-managers error', error);
     res.status(500).json({ message: 'Server error' });
@@ -786,7 +785,7 @@ export const getAvailableManagers = async (req: AuthRequest, res: Response): Pro
 export const getAvailableUsers = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const projectId = req.params.projectId;
-    
+
     // Get all active users with no project assignment
     const availableUsers = await User.find({
       status: 'active',
@@ -818,7 +817,7 @@ export const getAvailableUsers = async (req: AuthRequest, res: Response): Promis
 export const getProjectById = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const projectId = Array.isArray(req.params.projectId) ? req.params.projectId[0] : req.params.projectId;
-    
+
     const project = await Project.findById(projectId)
       .populate('adminIds', '_id name email status')
       .populate('managerIds', '_id name email status')
@@ -877,7 +876,7 @@ export const assignToProjectDetail = async (req: AuthRequest, res: Response): Pr
       if (!project.managerIds.some((id: any) => id.equals(entityObjectId))) {
         project.managerIds.push(entityObjectId);
         await project.save();
-        
+
         // Update manager's projects
         manager.projects = manager.projects || [];
         if (!manager.projects.some((id: any) => id.equals(projectObjectId))) {
@@ -919,7 +918,7 @@ export const assignToProjectDetail = async (req: AuthRequest, res: Response): Pr
       if (!project.userIds.some((id: any) => id.equals(entityObjectId))) {
         project.userIds.push(entityObjectId);
         await project.save();
-        
+
         // Update user's project
         user.projectId = projectObjectId;
         user.assignedProjects = [projectObjectId];

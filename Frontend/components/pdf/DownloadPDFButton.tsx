@@ -7,9 +7,10 @@ import type { ReportData } from '@/lib/pdfPopulate';
 interface DownloadPDFButtonProps {
   report: ReportData;
   className?: string;
+  containerClassName?: string;
 }
 
-export default function DownloadPDFButton({ report, className }: DownloadPDFButtonProps) {
+export default function DownloadPDFButton({ report, className, containerClassName }: DownloadPDFButtonProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,20 +28,47 @@ export default function DownloadPDFButton({ report, className }: DownloadPDFButt
   };
 
   return (
-    <div className="flex flex-col items-center w-full">
+    <div className={containerClassName || "flex flex-col items-center w-full"}>
       <button
         onClick={handleDownload}
         disabled={loading}
-        className={className || "px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-medium disabled:opacity-50 w-full"}
+        className={className || "px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-medium disabled:opacity-50 w-full flex items-center justify-center gap-2"}
       >
-        {loading ? 'Generating...' : 'Download PDF'}
+        {loading ? (
+          <span className="animate-pulse">Generating...</span>
+        ) : (
+          <>
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Download PDF
+          </>
+        )}
       </button>
       {error && <span className="text-red-500 text-[10px] mt-1 font-bold uppercase">{error}</span>}
+      
+      {/* 
+        OFF-SCREEN SCRATCHPAD 
+        Used for flicker-free PDF rendering. We clone the PDF element into this container, 
+        making it accessible to html2pdf without affecting the visible UI.
+      */}
+      <div 
+        id="pdf-scratchpad" 
+        style={{ 
+          position: 'fixed', 
+          top: '-9999px', 
+          left: '-9999px', 
+          width: '210mm', 
+          height: 'auto', 
+          zIndex: -1000, 
+          opacity: 0, 
+          pointerEvents: 'none' 
+        }}
+      />
 
       {/* 
         HIDDEN PDF TEMPLATE 
-        This div must always be present in the DOM for getElementById to work.
-        All styles are inline React styles to ensure html2canvas captures them correctly.
+        The 'source' of the PDF content. It stays hidden in the document.
       */}
       <div
         id="pdf"
@@ -49,7 +77,7 @@ export default function DownloadPDFButton({ report, className }: DownloadPDFButt
           width: '210mm',
           height: '297mm',
           background: '#fff',
-          display: 'none', // Hidden until generation starts
+          display: 'none', // Always display none; we use clones for generation
           flexDirection: 'column',
           fontFamily: 'Barlow, sans-serif',
           fontSize: 13,
@@ -64,7 +92,7 @@ export default function DownloadPDFButton({ report, className }: DownloadPDFButt
       >
         {/* WATERMARK */}
         <img
-          src="/watermark.png"
+          src="/assets/watermark.png"
           alt="watermark"
           style={{
             position: 'absolute',
@@ -88,9 +116,9 @@ export default function DownloadPDFButton({ report, className }: DownloadPDFButt
         >
           {/* SECTION 1 — HEADER */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ display: 'flex', gap: 6 }}>
-              <img src="/logo.png" alt="logo" style={{ height: 55 }} />
-              <img src="/family.png" alt="family" style={{ height: 55 }} />
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+              <img src="/assets/logo.png" alt="logo" style={{ height: 85 }} />
+              <img src="/assets/NSA.png" alt="NSA" style={{ height: 55 }} />
             </div>
             <div style={{ display: 'flex', alignItems: 'center' }}>
               <span style={{ fontSize: 13, marginRight: 6 }}>SR. No.</span>
@@ -98,7 +126,7 @@ export default function DownloadPDFButton({ report, className }: DownloadPDFButt
                 id="p_sr"
                 style={{
                   display: 'inline-block',
-                  width: 110,
+                  width: 80,
                   borderBottom: '2px solid #000',
                   height: 18,
                   fontSize: 13,
@@ -120,12 +148,9 @@ export default function DownloadPDFButton({ report, className }: DownloadPDFButt
           <div style={{ display: 'flex', gap: 36, marginBottom: 18 }}>
             {/* Left column */}
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 20 }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'flex-end' }}>
-                  <span style={{ fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap', flexShrink: 0, paddingBottom: 3, marginRight: 6 }}>Contractor Name:</span>
-                  <span id="p_contractor" style={{ flex: 1, minWidth: 0, borderBottom: '2px solid #888', height: 20, minHeight: 20, maxHeight: 20, lineHeight: '18px', fontSize: 13, overflow: 'hidden', whiteSpace: 'nowrap' }} />
-                </div>
-                <div id="p_contractor2" style={{ width: '100%', borderBottom: '2px solid #888', height: 20, minHeight: 20, maxHeight: 20, lineHeight: '18px', fontSize: 13, overflow: 'hidden', whiteSpace: 'nowrap', marginTop: 12 }} />
+              <div style={{ display: 'flex', alignItems: 'flex-end' }}>
+                <span style={{ fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap', flexShrink: 0, paddingBottom: 3, marginRight: 6 }}>Contractor Name:</span>
+                <span id="p_contractor" style={{ flex: 1, minWidth: 0, borderBottom: '2px solid #888', height: 20, minHeight: 20, maxHeight: 20, lineHeight: '18px', fontSize: 13, overflow: 'hidden', whiteSpace: 'nowrap' }} />
               </div>
 
               <div style={{ display: 'flex', alignItems: 'flex-end' }}>
@@ -172,7 +197,7 @@ export default function DownloadPDFButton({ report, className }: DownloadPDFButt
           </div>
 
           {/* SECTION 4 — CONSULTANT ROW */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', marginTop: 35, marginBottom: 35 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', marginTop: 25, marginBottom: 10 }}>
             <div style={{ paddingLeft: 0, paddingRight: 12 }}>
               <span style={{ display: 'block', fontSize: 15, fontWeight: 500, marginBottom: 9 }}>Consultant Name</span>
               <span id="p_consultantName" style={{ display: 'block', borderBottom: '2px solid #888', height: 20, minHeight: 20, maxHeight: 20, lineHeight: '18px', fontSize: 13, overflow: 'hidden', whiteSpace: 'nowrap' }} />
@@ -188,12 +213,12 @@ export default function DownloadPDFButton({ report, className }: DownloadPDFButt
           </div>
 
           {/* SECTION 5 — REMARKS */}
-          <div style={{ marginTop: 45, flex: 1, display: 'flex', flexDirection: 'column' }}>
+          <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column' }}>
             <div style={{ marginBottom: 12 }}>
               <span style={{ fontSize: 20, fontWeight: 700 }}>Remarks</span>
               <span style={{ fontSize: 20, fontWeight: 400 }}> (If any/observation)</span>
             </div>
-            <div id="remarkContainer" style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between' }} />
+            <div id="remarkContainer" style={{ display: 'flex', flexDirection: 'column', gap: 16 }} />
           </div>
         </div>
 
@@ -205,18 +230,18 @@ export default function DownloadPDFButton({ report, className }: DownloadPDFButt
             gridTemplateColumns: '1fr 1fr 1fr',
             columnGap: 28,
             textAlign: 'center',
-            paddingTop: 40,
+            paddingTop: 5,
           }}
         >
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 30 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
             <div style={{ fontSize: 18, fontWeight: 500, lineHeight: 1.4, whiteSpace: 'pre-line' }}>Contractor{'\n'}Representative</div>
             <div id="pdf_sig_contractor" style={{ width: '80%', borderBottom: '2px solid #000', height: 45, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', overflow: 'hidden' }} />
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 30 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
             <div style={{ fontSize: 18, fontWeight: 500, lineHeight: 1.4, whiteSpace: 'pre-line' }}>Client{'\n'}Representative</div>
             <div id="pdf_sig_client" style={{ width: '80%', borderBottom: '2px solid #000', height: 45, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', overflow: 'hidden' }} />
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 30 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
             <div style={{ fontSize: 18, fontWeight: 500, lineHeight: 1.4, whiteSpace: 'pre-line' }}>Consultant{'\n'}Representative</div>
             <div id="pdf_sig_consultant" style={{ width: '80%', borderBottom: '2px solid #000', height: 45, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', overflow: 'hidden' }} />
           </div>
@@ -225,4 +250,3 @@ export default function DownloadPDFButton({ report, className }: DownloadPDFButt
     </div>
   );
 }
-

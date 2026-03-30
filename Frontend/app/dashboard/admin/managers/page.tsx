@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ProtectedRoute } from '@/lib/ProtectedRoute';
 import { adminApi } from '@/lib/api';
 import { toast } from 'react-hot-toast';
+import { AdminHeader } from '@/components/AdminHeader';
 
 type Manager = {
   _id: string;
@@ -86,29 +87,21 @@ function ManagersPageContent() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Manager Management</h1>
-            <p className="text-gray-600 mt-1">Manage manager accounts and permissions</p>
-          </div>
-          <div className="flex space-x-4">
-            <button
-              onClick={() => setShowAddModal(true)}
-              className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium shadow-sm"
-            >
-              + Add Manager
-            </button>
-            <button
-              onClick={() => router.push('/dashboard/admin')}
-              className="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition font-medium shadow-sm"
-            >
-              Back to Dashboard
-            </button>
-          </div>
-        </div>
-      </header>
+      <AdminHeader 
+        title="Manager Management" 
+        subtitle="Manage manager accounts and permissions" 
+        showBack={true}
+      >
+        <button
+          onClick={() => setShowAddModal(true)}
+          className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition font-medium shadow-sm flex items-center gap-2"
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+          </svg>
+          Add Manager
+        </button>
+      </AdminHeader>
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">

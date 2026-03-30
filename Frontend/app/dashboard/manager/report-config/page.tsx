@@ -299,15 +299,10 @@ function ReportConfigContent() {
 
   return (
     <div className="space-y-8">
-      <ManagerHeader />
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Report Configuration</h1>
+          <h2 className="text-2xl font-bold text-gray-900">Report Configuration</h2>
           <p className="text-gray-600">Manage predefined values for inspection reports.</p>
-        </div>
-        <div className="bg-white border border-gray-200 rounded-lg px-4 py-2 shadow-sm">
-          <span className="text-xs text-gray-500 uppercase tracking-wider">Project</span>
-          <p className="text-sm font-semibold text-gray-900">{activeProject.name}</p>
         </div>
       </div>
 
@@ -324,6 +319,7 @@ export default function ReportConfigPage() {
   return (
     <ProtectedRoute allowedRoles={['manager']}>
       <div className="min-h-screen bg-gray-50">
+        <ManagerHeader />
         <main className="max-w-7xl mx-auto px-4 py-8">
           <ReportConfigContent />
         </main>

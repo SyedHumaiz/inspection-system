@@ -5,12 +5,28 @@ import { useRouter } from 'next/navigation';
 import { userApi } from '@/lib/api';
 import toast from 'react-hot-toast';
 import DownloadPDFButton from '@/components/pdf/DownloadPDFButton';
+import { inspectionReportToPdfData } from '@/lib/pdfReportMap';
+import { UserHeader } from '@/components/UserHeader';
+import { generatePDF } from '@/lib/pdfGenerator';
 
 export default function MyReports() {
   const router = useRouter();
   const [reports, setReports] = useState<any[]>([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
   const [loading, setLoading] = useState(true);
+  const [viewingId, setViewingId] = useState<string | null>(null);
+
+  const handleViewPDF = async (report: any) => {
+    try {
+      setViewingId(report._id);
+      await generatePDF(inspectionReportToPdfData(report), 'view');
+    } catch (error: any) {
+      console.error('[PDF-VIEW] Error:', error);
+      toast.error('Failed to generate PDF view');
+    } finally {
+      setViewingId(null);
+    }
+  };
   const [filters, setFilters] = useState({
     dateFrom: '',
     dateTo: ''
@@ -91,13 +107,15 @@ export default function MyReports() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 py-6 flex justify-between items-center">
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      <UserHeader />
+
+      <main className="max-w-7xl mx-auto px-4 py-8 w-full">
+        {/* Page Title & primary action */}
+        <div className="flex justify-between items-center mb-10">
           <div>
-            <h1 className="text-4xl font-black text-gray-900 uppercase tracking-tighter">My Reports</h1>
-            <p className="text-gray-500 text-xs font-bold uppercase tracking-widest mt-1">Inspection Registry • {pagination.total} Total</p>
+            <h2 className="text-4xl font-black text-gray-900 uppercase tracking-tighter">My Reports</h2>
+            <p className="text-gray-500 text-[10px] font-black uppercase tracking-[0.2em] mt-1">Inspection Registry • {pagination.total} Total Records</p>
           </div>
           <button
             onClick={() => router.push('/dashboard/user/reports/create')}
@@ -109,9 +127,6 @@ export default function MyReports() {
             Create Report
           </button>
         </div>
-      </header>
-
-      <main className="max-w-7xl mx-auto px-4 py-8">
         
         {/* Filters */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
@@ -243,25 +258,31 @@ export default function MyReports() {
                     </div>
                   )}
 
-                  <DownloadPDFButton 
-                    report={{
-                      srNo: report.IRNumber,
-                      contractorName: report.contractorName || '',
-                      clientName: report.clientName || '',
-                      irNumber: report.IRNumber,
-                      date: report.inspectionDate || report.createdAt,
-                      plotNo: report.plotNo || '',
-                      location: report.location || report.projectId?.location || 'N/A',
-                      drawingRef: report.drawingRef || '',
-                      levelStage: report.levelStage || '',
-                      consultantName: report.consultantName || '',
-                      consultantRep: report.consultantRep || '',
-                      consultantCell: report.consultantCell || '',
-                      remarks: report.remarks || '',
-                      signatures: report.signatures || {}
-                    }} 
-                    className="w-full px-4 py-2 bg-gray-900 text-white rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-black transition-all"
-                  />
+                  <div className="flex flex-row items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleViewPDF(report)}
+                      disabled={!!viewingId}
+                      className="flex-1 min-w-[120px] px-4 py-2.5 bg-gray-900 text-white hover:bg-black rounded-lg text-[10px] font-black uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm"
+                    >
+                      {viewingId === report._id ? (
+                        <span className="animate-pulse">...</span>
+                      ) : (
+                        <>
+                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                          </svg>
+                          View
+                        </>
+                      )}
+                    </button>
+                    <DownloadPDFButton 
+                      report={inspectionReportToPdfData(report)} 
+                      containerClassName="flex-1 min-w-[120px]"
+                      className="w-full px-4 py-2.5 bg-gray-900 text-white rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-black transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm"
+                    />
+                  </div>
                 </div>
               </div>
             </div>

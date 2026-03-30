@@ -9,8 +9,18 @@ export default function Home() {
 
   useEffect(() => {
     if (authUtils.isAuthenticated()) {
-      // User is authenticated, redirect to dashboard
-      router.push('/dashboard/admin');
+      const user = authUtils.getUser();
+      // User is authenticated, redirect to their specific dashboard
+      if (user?.role === 'admin') {
+        router.push('/dashboard/admin');
+      } else if (user?.role === 'manager') {
+        router.push('/dashboard/manager/select-project');
+      } else if (user?.role === 'user') {
+        router.push('/dashboard/user');
+      } else {
+        // Fallback for unknown roles
+        router.push('/auth/login');
+      }
     } else {
       // User is not authenticated, redirect to login
       router.push('/auth/login');

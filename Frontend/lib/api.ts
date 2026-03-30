@@ -41,6 +41,11 @@ export const authApi = {
     const response = await axiosInstance.get('/auth/me');
     return response.data;
   },
+
+  logout: async () => {
+    const response = await axiosInstance.post('/auth/logout');
+    return response.data;
+  },
 };
 
 // Admin API methods
@@ -232,8 +237,8 @@ export const userApi = {
 
   getReports: async (page = 1, limit = 10, filters?: { dateFrom?: string; dateTo?: string }) => {
     const response = await axiosInstance.get('/user/reports', {
-      params: { 
-        page, 
+      params: {
+        page,
         limit,
         ...(filters?.dateFrom && { dateFrom: filters.dateFrom }),
         ...(filters?.dateTo && { dateTo: filters.dateTo })
