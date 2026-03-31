@@ -93,37 +93,6 @@ function AdminDashboardContent() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
-          {/* User Info Card */}
-          <div className="lg:col-span-3 bg-white border border-gray-200 rounded-2xl shadow-sm p-8 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-32 h-32 -mr-8 -mt-8 bg-indigo-50 rounded-full opacity-10 transition-transform group-hover:scale-110 duration-500"></div>
-            <h3 className="text-xs font-black text-gray-400 uppercase tracking-widest mb-6 border-b border-gray-50 pb-4">Your Profile • Admin</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <div>
-                <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest mb-1">Full Name</p>
-                <p className="text-lg font-black text-gray-900">{user?.name}</p>
-              </div>
-              <div>
-                <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest mb-1">Email Address</p>
-                <p className="text-lg font-black text-gray-800 break-all">{user?.email}</p>
-              </div>
-              <div className="flex gap-6">
-                <div>
-                  <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest mb-1">Role</p>
-                  <p className="inline-flex items-center px-4 py-1 rounded text-[10px] font-black uppercase tracking-widest bg-indigo-50 text-indigo-700 border border-indigo-100">
-                    {user?.role}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[10px] text-gray-400 font-black uppercase tracking-widest mb-1">Entity</p>
-                  <p className="inline-flex items-center px-4 py-1 rounded text-[10px] font-black uppercase tracking-widest bg-gray-50 text-gray-500 border border-gray-100">
-                    {user?.entityType}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
 
         {/* Features Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">

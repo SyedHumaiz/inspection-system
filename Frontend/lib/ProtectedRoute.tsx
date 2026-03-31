@@ -42,7 +42,7 @@ export function ProtectedRoute({ children, allowedRoles, requiredRole }: Protect
         const userRole = user?.role ?? '';
         if (roles && !roles.includes(userRole)) {
           console.warn(`[RBAC] Access Denied: User role '${userRole}' not in allowed list:`, roles);
-          router.push('/');
+          router.replace('/');
           return;
         }
 
@@ -51,7 +51,7 @@ export function ProtectedRoute({ children, allowedRoles, requiredRole }: Protect
         if (!isMounted) return;
         console.error('Auth verification failed', error);
         await authUtils.logout();
-        router.push('/auth/login');
+        router.replace('/auth/login');
       } finally {
         if (isMounted) {
           setIsLoading(false);

@@ -139,20 +139,20 @@ function ManagerReportsContent() {
         {/* Filters */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
           <h2 className="text-lg font-black text-gray-900 uppercase tracking-tight mb-4">Filters</h2>
-          <div className="flex flex-col md:flex-row gap-4 items-end">
-            <div className="flex-1">
-              <label className="block text-sm font-black text-gray-600 mb-2 uppercase tracking-wide">Project</label>
-              <div className="w-full px-3 py-2 border border-gray-200 rounded bg-gray-50 text-gray-400 font-bold text-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+            <div>
+              <label className="block text-[10px] font-black text-gray-400 mb-2 uppercase tracking-[0.2em]">Project</label>
+              <div className="w-full px-4 py-2.5 border border-gray-100 rounded-lg bg-gray-50 text-gray-500 font-bold text-sm truncate" title={activeProject?.name}>
                 {activeProject?.name || 'Selected Project'}
               </div>
             </div>
-            <div className="flex-1">
-              <label className="block text-sm font-black text-gray-600 mb-2 uppercase tracking-wide">Contractor</label>
+            <div>
+              <label className="block text-[10px] font-black text-gray-400 mb-2 uppercase tracking-[0.2em]">Contractor</label>
               <select
                 name="contractorName"
                 value={filters.contractorName}
                 onChange={handleFilterChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded focus:ring-indigo-500 focus:border-indigo-500"
+                className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 bg-white text-gray-900 font-bold text-sm outline-none transition"
               >
                 <option value="">All Contractors</option>
                 {contractors.map(c => (
@@ -160,32 +160,32 @@ function ManagerReportsContent() {
                 ))}
               </select>
             </div>
-            <div className="flex-1">
-              <label className="block text-sm font-black text-gray-600 mb-2 uppercase tracking-wide">Date From</label>
+            <div>
+              <label className="block text-[10px] font-black text-gray-400 mb-2 uppercase tracking-[0.2em]">Date From</label>
               <input
                 type="date"
                 name="dateFrom"
                 value={filters.dateFrom}
                 onChange={handleFilterChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded focus:ring-indigo-500 focus:border-indigo-500"
+                className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 bg-white text-gray-900 font-bold text-sm outline-none transition"
               />
             </div>
-            <div className="flex-1">
-              <label className="block text-sm font-black text-gray-600 mb-2 uppercase tracking-wide">Date To</label>
+            <div>
+              <label className="block text-[10px] font-black text-gray-400 mb-2 uppercase tracking-[0.2em]">Date To</label>
               <input
                 type="date"
                 name="dateTo"
                 value={filters.dateTo}
                 onChange={handleFilterChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded focus:ring-indigo-500 focus:border-indigo-500"
+                className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 bg-white text-gray-900 font-bold text-sm outline-none transition"
               />
             </div>
-            <div>
+            <div className="sm:col-span-2 lg:col-span-1">
               <button
                 onClick={resetFilters}
-                className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition font-black uppercase tracking-wide text-sm"
+                className="w-full px-6 py-2.5 bg-gray-50 text-gray-600 border border-gray-200 rounded-lg hover:bg-white hover:text-indigo-600 hover:border-indigo-600 transition font-black uppercase tracking-widest text-[10px] shadow-sm"
               >
-                Clear
+                Clear Filters
               </button>
             </div>
           </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { authApi } from '@/lib/api';
@@ -8,6 +8,51 @@ import { authUtils } from '@/lib/auth';
 
 export default function LoginPage() {
   const router = useRouter();
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+
+
+  // Redirect if already authenticated
+  useEffect(() => {
+    const checkAuthStatus = async () => {
+      // 1. Initial check: Local Storage (Client-side fast path)
+      if (authUtils.isAuthenticated()) {
+        const user = authUtils.getUser();
+        console.log('[LoginPage] Already authenticated via localStorage, redirecting...', user?.role);
+        redirectBasedOnRole(user?.role);
+        return;
+      }
+
+      // 2. Secondary check: Backend Session (Cookie-based sync)
+      // This handles cases where cookies exist but localStorage was cleared or not synced.
+      try {
+        console.log('[LoginPage] No local storage, checking backend session...');
+        const response = await authApi.me();
+        if (response.user) {
+          console.log('[LoginPage] Backend session confirmed, redirecting...', response.user.role);
+          authUtils.setUser(response.user);
+          redirectBasedOnRole(response.user.role);
+          return;
+        }
+      } catch (err) {
+        console.log('[LoginPage] No valid session on backend, showing login form.');
+      }
+
+      setIsCheckingAuth(false);
+    };
+
+    const redirectBasedOnRole = (role?: string) => {
+      if (role === 'admin') {
+        router.replace('/dashboard/admin');
+      } else if (role === 'manager') {
+        router.replace('/dashboard/manager/select-project');
+      } else if (role === 'user') {
+        router.replace('/dashboard/user');
+      }
+    };
+
+    checkAuthStatus();
+  }, [router]);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -43,11 +88,11 @@ export default function LoginPage() {
         
         // Redirect based on role returned from backend
         if (response.role === 'admin') {
-          router.push('/dashboard/admin');
+          router.replace('/dashboard/admin');
         } else if (response.role === 'manager') {
-          router.push('/dashboard/manager/select-project');
+          router.replace('/dashboard/manager/select-project');
         } else if (response.role === 'user') {
-          router.push('/dashboard/user');
+          router.replace('/dashboard/user');
         }
       } else {
         console.warn('[LoginPage] Missing user or role in response');
@@ -91,6 +136,14 @@ export default function LoginPage() {
       setLoading(false);
     }
   };
+
+  if (isCheckingAuth) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-linear-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center p-4">

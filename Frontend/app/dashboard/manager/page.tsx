@@ -147,8 +147,9 @@ function ManagerDashboardContent() {
           </div>
         </div>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        {/* Stats Section */}
+        {/* Desktop: Separate Cards */}
+        <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <div className="bg-white border border-gray-200 rounded-2xl shadow-sm p-6 ring-2 ring-indigo-500/10">
             <h3 className="text-[10px] font-black text-indigo-600 uppercase tracking-[0.2em] mb-2">Active Project</h3>
             <p className="text-lg font-black text-gray-900 truncate" title={activeProject?.name}>
@@ -166,6 +167,29 @@ function ManagerDashboardContent() {
           <div className="bg-white border border-gray-200 rounded-2xl shadow-sm p-6 hover:border-indigo-200 transition-colors">
             <h3 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-2">Pending Reviews</h3>
             <p className="text-3xl font-black text-gray-900">{stats?.pendingReviews || 0}</p>
+          </div>
+        </div>
+
+        {/* Mobile: Combined Single Card */}
+        <div className="md:hidden bg-white border border-gray-200 rounded-2xl shadow-sm p-6 mb-8">
+          <h3 className="text-[10px] font-black text-indigo-600 uppercase tracking-[0.2em] mb-6 border-b border-gray-50 pb-3">Dashboard Overview</h3>
+          <div className="grid grid-cols-2 gap-y-8 gap-x-4">
+            <div>
+              <h4 className="text-[9px] font-bold text-gray-400 uppercase tracking-wider mb-1">Active Project</h4>
+              <p className="text-sm font-black text-gray-900 truncate">{activeProject?.name || 'None'}</p>
+            </div>
+            <div>
+              <h4 className="text-[9px] font-bold text-gray-400 uppercase tracking-wider mb-1">Users</h4>
+              <p className="text-2xl font-black text-gray-900">{stats?.totalUsers || 0}</p>
+            </div>
+            <div>
+              <h4 className="text-[9px] font-bold text-gray-400 uppercase tracking-wider mb-1">Reports</h4>
+              <p className="text-2xl font-black text-gray-900">{stats?.totalReports || 0}</p>
+            </div>
+            <div>
+              <h4 className="text-[9px] font-bold text-gray-400 uppercase tracking-wider mb-1">Pending</h4>
+              <p className="text-2xl font-black text-gray-900 text-indigo-600">{stats?.pendingReviews || 0}</p>
+            </div>
           </div>
         </div>
 

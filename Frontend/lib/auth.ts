@@ -17,6 +17,8 @@ export const authUtils = {
   setUser: (user: AdminUser) => {
     if (typeof window !== 'undefined') {
       localStorage.setItem(USER_KEY, JSON.stringify(user));
+      // Set role cookie for middleware (not HTTP-only so it's readable here)
+      document.cookie = `userRole=${user.role}; path=/; max-age=86400; SameSite=Lax; SameSite=Lax`;
     }
   },
 
@@ -44,6 +46,8 @@ export const authUtils = {
     } finally {
       if (typeof window !== 'undefined') {
         localStorage.removeItem(USER_KEY);
+        // Clear role cookie
+        document.cookie = 'userRole=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
       }
     }
   },

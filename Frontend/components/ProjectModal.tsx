@@ -76,12 +76,14 @@ export function ProjectModal({
           )}
 
           <div>
-            <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
-              Project Name
+            <label htmlFor="name" className="text-sm font-medium text-gray-700 mb-1 flex justify-between">
+              <span>Project Name</span>
+              <span className="text-gray-400 font-normal text-xs">{name.length}/100</span>
             </label>
             <input
               type="text"
               id="name"
+              maxLength={100}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g., Downtown Construction"
@@ -91,12 +93,14 @@ export function ProjectModal({
           </div>
 
           <div>
-            <label htmlFor="location" className="block text-sm font-medium text-gray-700 mb-1">
-              Location
+            <label htmlFor="location" className="text-sm font-medium text-gray-700 mb-1 flex justify-between">
+              <span>Location</span>
+              <span className="text-gray-400 font-normal text-xs">{location.length}/100</span>
             </label>
             <input
               type="text"
               id="location"
+              maxLength={100}
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="e.g., 123 Main Street, City, State"

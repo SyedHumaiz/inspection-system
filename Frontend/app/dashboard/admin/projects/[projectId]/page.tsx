@@ -9,6 +9,8 @@ import reportApi, { InspectionReport, ReportFilters } from '@/lib/reportApi';
 import DownloadPDFButton from '@/components/pdf/DownloadPDFButton';
 import { inspectionReportToPdfData } from '@/lib/pdfReportMap';
 import { generatePDF } from '@/lib/pdfGenerator';
+import { AdminHeader } from '@/components/AdminHeader';
+import { ReportDetailModal } from '@/components/ReportDetailModal';
 
 // Reusable formatting
 function formatDate(dateStr: string): string {
@@ -72,19 +74,8 @@ function ProjectDetailContent() {
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const debounceTimer = useRef<NodeJS.Timeout | null>(null);
-  const [viewingId, setViewingId] = useState<string | null>(null);
-
-  const handleViewPDF = async (report: any) => {
-    try {
-      setViewingId(report._id);
-      await generatePDF(inspectionReportToPdfData(report), 'view');
-    } catch (error: any) {
-      console.error('[PDF-VIEW] Error:', error);
-      showToast('error', 'Failed to generate PDF view');
-    } finally {
-      setViewingId(null);
-    }
-  };
+  const [selectedReport, setSelectedReport] = useState<InspectionReport | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Search Debounce
   useEffect(() => {
@@ -315,18 +306,15 @@ function ProjectDetailContent() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
-      <div className="max-w-6xl mx-auto px-4">
-        {/* Header */}
-        <div className="mb-8">
-          <button
-            onClick={() => router.push('/dashboard/admin/projects')}
-            className="mb-4 text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1"
-          >
-            ← Back to Projects
-          </button>
-          <h1 className="text-4xl font-bold text-gray-900">Project Details</h1>
-        </div>
+    <div className="min-h-screen bg-gray-50">
+      <AdminHeader 
+        title={project.name || "Project Details"} 
+        subtitle={`Project ID: #${projectId.substring(projectId.length - 8)}`}
+        showBack={true}
+        backPath="/dashboard/admin/projects"
+      />
+
+      <div className="max-w-6xl mx-auto px-4 py-8">
 
         {/* Toast */}
         {toast && (
@@ -666,12 +654,9 @@ function ProjectDetailContent() {
               <table className="w-full whitespace-nowrap text-left border-collapse">
                 <thead>
                   <tr className="bg-gray-50 border-b border-gray-200">
-                    <th className="px-5 py-4 text-xs font-black text-gray-600 uppercase tracking-widest">Report Title</th>
-                    <th className="px-5 py-4 text-xs font-black text-gray-600 uppercase tracking-widest">Contractor / Plot</th>
-                    <th className="px-5 py-4 text-xs font-black text-gray-600 uppercase tracking-widest">Inspector</th>
-                    <th className="px-5 py-4 text-xs font-black text-gray-600 uppercase tracking-widest">Date</th>
-                    <th className="px-5 py-4 text-xs font-black text-gray-600 uppercase tracking-widest text-center">Status</th>
-                    <th className="px-5 py-4 text-xs font-black text-gray-600 uppercase tracking-widest text-right">Actions</th>
+                    <th className="px-5 py-4 text-xs font-black text-gray-600 uppercase tracking-widest whitespace-normal max-w-[100px]">IR <br/> Number</th>
+                    <th className="px-5 py-4 text-xs font-black text-gray-600 uppercase tracking-widest whitespace-normal max-w-[120px]">Contractor <br/> / Plot</th>
+                    <th className="px-5 py-4 text-xs font-black text-gray-600 uppercase tracking-widest">Submitted By</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -689,56 +674,31 @@ function ProjectDetailContent() {
                     </tr>
                   ) : (
                     reports.map((report) => (
-                      <tr key={report._id} className="hover:bg-blue-50/40 transition-colors group">
+                      <tr 
+                        key={report._id} 
+                        onClick={() => {
+                          setSelectedReport(report);
+                          setIsModalOpen(true);
+                        }}
+                        className="hover:bg-indigo-50/50 transition-colors cursor-pointer group"
+                      >
                         <td className="px-5 py-5">
-                          <p className="text-sm font-black text-gray-900 group-hover:text-blue-700 transition" title={report.title}>{report.title}</p>
-                          <p className="text-[10px] text-gray-400 font-mono mt-0.5">#{report._id.substring(report._id.length - 8)}</p>
+                          <p className="text-sm font-black text-gray-900 group-hover:text-indigo-700 transition" title={report.IRNumber}>{report.IRNumber || 'N/A'}</p>
+                          <p className="text-[10px] text-gray-400 font-bold uppercase mt-0.5 leading-tight">{report.title}</p>
                         </td>
                         <td className="px-5 py-5">
                           <p className="text-sm font-bold text-gray-800">{report.contractorName || 'N/A'}</p>
-                          <p className="text-xs text-gray-500">{report.plotNo || 'No Plot'}</p>
+                          <p className="text-[10px] text-gray-400 font-bold uppercase">Plot: {report.plotNo || 'N/A'}</p>
                         </td>
                         <td className="px-5 py-5">
                           <div className="flex items-center gap-2">
-                            <div className="h-6 w-6 rounded-full bg-blue-100 flex items-center justify-center text-[10px] font-black text-blue-700">
+                            <div className="h-6 w-6 rounded-full bg-indigo-100 flex items-center justify-center text-[10px] font-black text-indigo-700 uppercase">
                               {report.userId?.name?.[0] || 'U'}
                             </div>
-                            <span className="text-xs font-bold text-gray-900">{report.userId?.name || 'Unknown'}</span>
-                          </div>
-                        </td>
-                        <td className="px-5 py-5 text-sm">
-                          <p className="text-gray-900 font-medium">{formatDate(report.createdAt)}</p>
-                        </td>
-                        <td className="px-5 py-5 text-center">
-                          <span className={`inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${STATUS_BADGE_COLORS[report.status] || 'bg-gray-100 text-gray-800'}`}>
-                            {report.status}
-                          </span>
-                        </td>
-                        <td className="px-5 py-5 text-right">
-                          <div className="flex flex-row items-center justify-end gap-2">
-                             <button
-                              type="button"
-                              onClick={() => handleViewPDF(report)}
-                              disabled={!!viewingId}
-                              className="flex-1 min-w-[120px] px-4 py-2.5 bg-gray-900 text-white hover:bg-black rounded-lg text-[10px] font-black uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-sm"
-                            >
-                              {viewingId === report._id ? (
-                                <span className="animate-pulse">...</span>
-                              ) : (
-                                <>
-                                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                  </svg>
-                                  View
-                                </>
-                              )}
-                            </button>
-                            <DownloadPDFButton
-                              report={inspectionReportToPdfData(report)}
-                              containerClassName="flex-1 min-w-[120px]"
-                              className="w-full px-4 py-2.5 bg-gray-900 text-white text-[10px] font-black uppercase tracking-widest rounded-lg hover:bg-black transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-50"
-                            />
+                            <div>
+                              <span className="block text-xs font-bold text-gray-900">{report.userId?.name || 'Unknown'}</span>
+                              <span className="block text-[9px] text-gray-400 font-bold uppercase tracking-tighter">{report.status}</span>
+                            </div>
                           </div>
                         </td>
                       </tr>
@@ -775,8 +735,17 @@ function ProjectDetailContent() {
           </div>
         </div>
 
-
       </div>
+
+      {/* Report Detail Modal */}
+      <ReportDetailModal
+        isOpen={isModalOpen}
+        report={selectedReport}
+        onClose={() => {
+          setIsModalOpen(false);
+          setSelectedReport(null);
+        }}
+      />
     </div>
   );
 }

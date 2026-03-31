@@ -3,28 +3,51 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { authUtils } from '@/lib/auth';
+import { authApi } from '@/lib/api';
 
 export default function Home() {
   const router = useRouter();
 
   useEffect(() => {
-    if (authUtils.isAuthenticated()) {
-      const user = authUtils.getUser();
-      // User is authenticated, redirect to their specific dashboard
-      if (user?.role === 'admin') {
-        router.push('/dashboard/admin');
-      } else if (user?.role === 'manager') {
-        router.push('/dashboard/manager/select-project');
-      } else if (user?.role === 'user') {
-        router.push('/dashboard/user');
-      } else {
-        // Fallback for unknown roles
-        router.push('/auth/login');
+    const checkAuthStatus = async () => {
+      // 1. Initial check: Local Storage (Client-side fast path)
+      if (authUtils.isAuthenticated()) {
+        const user = authUtils.getUser();
+        console.log('[Root] Authenticated via localStorage, redirecting...', user?.role);
+        redirectBasedOnRole(user?.role);
+        return;
       }
-    } else {
-      // User is not authenticated, redirect to login
-      router.push('/auth/login');
-    }
+
+      // 2. Secondary check: Backend Session (Cookie-based sync)
+      try {
+        console.log('[Root] Checking backend session...');
+        const response = await authApi.me();
+        if (response.user) {
+          console.log('[Root] Backend session confirmed, redirecting...', response.user.role);
+          authUtils.setUser(response.user);
+          redirectBasedOnRole(response.user.role);
+          return;
+        }
+      } catch (err) {
+        console.log('[Root] No valid session, redirecting to login.');
+      }
+
+      router.replace('/auth/login');
+    };
+
+    const redirectBasedOnRole = (role?: string) => {
+      if (role === 'admin') {
+        router.replace('/dashboard/admin');
+      } else if (role === 'manager') {
+        router.replace('/dashboard/manager/select-project');
+      } else if (role === 'user') {
+        router.replace('/dashboard/user');
+      } else {
+        router.replace('/auth/login');
+      }
+    };
+
+    checkAuthStatus();
   }, [router]);
 
   return (

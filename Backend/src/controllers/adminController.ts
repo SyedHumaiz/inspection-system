@@ -29,8 +29,8 @@ const updateUserSchema = z.object({
 });
 
 const createProjectSchema = z.object({
-  name: z.string().min(1),
-  location: z.string().min(1),
+  name: z.string().min(1).max(100),
+  location: z.string().min(1).max(100),
 });
 
 const assignSchema = z.object({

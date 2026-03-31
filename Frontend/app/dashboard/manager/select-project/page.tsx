@@ -6,6 +6,7 @@ import { managerApi } from '@/lib/api';
 import { useProject } from '@/lib/ProjectContext';
 import { toast } from 'react-hot-toast';
 import { authUtils } from '@/lib/auth';
+import { ManagerHeader } from '@/components/ManagerHeader';
 
 interface Project {
   _id: string;
@@ -54,11 +55,6 @@ export default function ProjectSelectionPage() {
     router.push('/dashboard/manager');
   };
 
-  const handleLogout = () => {
-    authUtils.logout();
-    setActiveProject(null);
-    router.push('/auth/login');
-  };
 
   if (loading) {
     return (
@@ -74,21 +70,7 @@ export default function ProjectSelectionPage() {
   if (projects.length === 0) {
     return (
       <div className="min-h-screen bg-gray-50 flex flex-col">
-        {/* Header */}
-        <header className="bg-white shadow">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center w-full">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900">Select a Project</h1>
-              <p className="text-gray-600 mt-1">Construction Inspection System</p>
-            </div>
-            <button
-              onClick={handleLogout}
-              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition font-medium"
-            >
-              Logout
-            </button>
-          </div>
-        </header>
+      <ManagerHeader />
 
         <main className="flex-1 flex items-center justify-center p-8">
           <div className="bg-white rounded-lg shadow-xl p-10 max-w-lg w-full text-center border">
@@ -110,27 +92,10 @@ export default function ProjectSelectionPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Select a Project</h1>
-            <p className="text-gray-600 mt-1">Choose which project you'd like to work with</p>
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="text-right">
-              <p className="text-sm text-gray-500">Logged in as</p>
-              <p className="font-semibold text-gray-900">{user?.name}</p>
-            </div>
-            <button
-              onClick={handleLogout}
-              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition font-medium"
-            >
-              Logout
-            </button>
-          </div>
-        </div>
-      </header>
+      <ManagerHeader 
+        title="Select a Project" 
+        subtitle="Choose which project you'd like to work with"
+      />
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">

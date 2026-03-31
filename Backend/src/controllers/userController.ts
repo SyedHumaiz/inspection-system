@@ -14,19 +14,19 @@ const signatureField = z.union([z.string().min(10), z.null()]).optional();
 
 const createReportSchema = z.object({
   projectId: z.string(),
-  title: z.string().min(1),
-  description: z.string().optional(),
-  plotNo: z.string(),
-  towerName: z.string(),
+  title: z.string().min(1).max(100),
+  description: z.string().max(850).optional(),
+  plotNo: z.string().max(50),
+  towerName: z.string().max(50),
   towerId: z.string(),
-  contractorName: z.string(),
-  clientName: z.string().optional(),
-  drawingRef: z.string().optional(),
-  levelStage: z.string().optional(),
-  consultantName: z.string().optional(),
-  consultantRep: z.string().optional(),
-  consultantCell: z.string().optional(),
-  remarks: z.string().optional(),
+  contractorName: z.string().max(35),
+  clientName: z.string().max(35).optional(),
+  drawingRef: z.string().max(35).optional(),
+  levelStage: z.string().max(35).optional(),
+  consultantName: z.string().max(30).optional(),
+  consultantRep: z.string().max(30).optional(),
+  consultantCell: z.string().max(13).optional(),
+  remarks: z.string().max(850).optional(),
   signatures: z.object({
     contractor: signatureField,
     client: signatureField,
@@ -35,18 +35,18 @@ const createReportSchema = z.object({
 });
 
 const updateReportSchema = z.object({
-  title: z.string().optional(),
-  description: z.string().optional(),
-  plotNo: z.string().optional(),
-  towerName: z.string().optional(),
-  contractorName: z.string().optional(),
-  clientName: z.string().optional(),
-  drawingRef: z.string().optional(),
-  levelStage: z.string().optional(),
-  consultantName: z.string().optional(),
-  consultantRep: z.string().optional(),
-  consultantCell: z.string().optional(),
-  remarks: z.string().optional(),
+  title: z.string().max(100).optional(),
+  description: z.string().max(850).optional(),
+  plotNo: z.string().max(50).optional(),
+  towerName: z.string().max(50).optional(),
+  contractorName: z.string().max(35).optional(),
+  clientName: z.string().max(35).optional(),
+  drawingRef: z.string().max(35).optional(),
+  levelStage: z.string().max(35).optional(),
+  consultantName: z.string().max(30).optional(),
+  consultantRep: z.string().max(30).optional(),
+  consultantCell: z.string().max(13).optional(),
+  remarks: z.string().max(850).optional(),
   inspectionDate: z.string().optional(),
   signatures: z.object({
     contractor: signatureField,
@@ -78,8 +78,8 @@ export const getMyProject = async (req: AuthRequest, res: Response): Promise<voi
 // GET /api/user/report-config/:projectId
 export const getReportConfig = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const projectId = req.params.projectId;
-    const configs = await ReportConfig.find({ projectId: new mongoose.Types.ObjectId(projectId) });
+    const projectId = Array.isArray(req.params.projectId) ? req.params.projectId[0] : req.params.projectId;
+    const configs = await ReportConfig.find({ projectId: new mongoose.Types.ObjectId(projectId as string) });
     
     const data = {
       plots: configs.filter(c => c.type === 'plot'),
@@ -359,9 +359,9 @@ export const updateReport = async (req: AuthRequest, res: Response): Promise<voi
       });
       // Ensure signatures always have the full structure
       report.signatures = {
-        contractor: body.signatures.contractor || null,
-        client: body.signatures.client || null,
-        consultant: body.signatures.consultant || null
+        contractor: body.signatures.contractor || undefined,
+        client: body.signatures.client || undefined,
+        consultant: body.signatures.consultant || undefined
       };
     }
     if (body.inspectionDate) {

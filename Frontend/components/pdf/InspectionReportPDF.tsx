@@ -114,6 +114,7 @@ const styles = StyleSheet.create({
     borderBottomColor: '#888',
     height: 20,
     overflow: 'hidden',
+    textOverflow: 'ellipsis',
     fontSize: 13,
   },
   fieldValueFull: {
@@ -122,6 +123,7 @@ const styles = StyleSheet.create({
     borderBottomColor: '#888',
     height: 20,
     overflow: 'hidden',
+    textOverflow: 'ellipsis',
     fontSize: 13,
   },
 
@@ -154,6 +156,8 @@ const styles = StyleSheet.create({
     borderBottomColor: '#888',
     height: 20,
     width: '100%',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
   },
 
   // S5: REMARKS
@@ -176,7 +180,9 @@ const styles = StyleSheet.create({
   remarkLine: {
     borderBottomWidth: 2,
     borderBottomColor: '#888',
-    minHeight: 22,
+    height: 22,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
     fontSize: 13,
     lineHeight: 1.69,
     marginBottom: 16,

@@ -6,14 +6,14 @@ import { AuthRequest } from '../middleware/auth';
 
 const createConfigSchema = z.object({
   type: z.enum(['plot', 'contractor', 'tower']),
-  value: z.string().min(1),
-  code: z.string().optional(),
+  value: z.string().min(1).max(35),
+  code: z.string().max(10).optional(),
   projectId: z.string(),
 });
 
 const updateConfigSchema = z.object({
-  value: z.string().min(1),
-  code: z.string().optional(),
+  value: z.string().min(1).max(35),
+  code: z.string().max(10).optional(),
 });
 
 // GET /api/manager/report-config?type=plot&projectId=xxx

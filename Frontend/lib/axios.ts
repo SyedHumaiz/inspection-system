@@ -30,7 +30,14 @@ axiosInstance.interceptors.response.use(
     if (error.response?.status === 401) {
       await authUtils.logout();
       if (typeof window !== 'undefined') {
-        window.location.href = '/auth/login';
+        const path = window.location.pathname;
+        const isAuthPage = path.startsWith('/auth/login') || path.startsWith('/auth/signup');
+        
+        // Only force redirect if we are NOT already on the login/signup page. 
+        // This prevents infinite reload loops on the login page's initial session check.
+        if (!isAuthPage) {
+          window.location.href = '/auth/login';
+        }
       }
     }
     return Promise.reject(error);

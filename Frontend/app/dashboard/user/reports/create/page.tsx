@@ -222,23 +222,44 @@ export default function CreateReport() {
               </div>
 
               <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block uppercase tracking-wide">Client Name *</label>
-                <input required type="text" value={formData.clientName} onChange={e => setFormData({ ...formData, clientName: e.target.value })} placeholder="Enter client name" />
+                <label className="text-sm font-semibold text-gray-700 mb-2 flex justify-between uppercase tracking-wide">
+                  <span>Client Name *</span>
+                  <span className="text-gray-400 font-normal text-xs">{formData.clientName.length}/35</span>
+                </label>
+                <input required type="text" maxLength={35} value={formData.clientName} onChange={e => setFormData({ ...formData, clientName: e.target.value })} placeholder="Enter client name" />
               </div>
 
               <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block uppercase tracking-wide">Consultant Name *</label>
-                <input required type="text" value={formData.consultantName} onChange={e => setFormData({ ...formData, consultantName: e.target.value })} placeholder="Enter consultant name" />
+                <label className="text-sm font-semibold text-gray-700 mb-2 flex justify-between uppercase tracking-wide">
+                  <span>Consultant Name *</span>
+                  <span className="text-gray-400 font-normal text-xs">{formData.consultantName.length}/30</span>
+                </label>
+                <input required type="text" maxLength={30} value={formData.consultantName} onChange={e => setFormData({ ...formData, consultantName: e.target.value })} placeholder="Enter consultant name" />
               </div>
 
               <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block uppercase tracking-wide">Consultant Representative *</label>
-                <input required type="text" value={formData.consultantRep} onChange={e => setFormData({ ...formData, consultantRep: e.target.value })} placeholder="Enter representative name" />
+                <label className="text-sm font-semibold text-gray-700 mb-2 flex justify-between uppercase tracking-wide">
+                  <span>Consultant Representative *</span>
+                  <span className="text-gray-400 font-normal text-xs">{formData.consultantRep.length}/30</span>
+                </label>
+                <input required type="text" maxLength={30} value={formData.consultantRep} onChange={e => setFormData({ ...formData, consultantRep: e.target.value })} placeholder="Enter representative name" />
               </div>
 
               <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block uppercase tracking-wide">Consultant Cell No. *</label>
-                <input required type="text" value={formData.consultantCell} onChange={e => setFormData({ ...formData, consultantCell: e.target.value })} placeholder="+91XXXXXXXXXX" />
+                <label className="text-sm font-semibold text-gray-700 mb-2 flex justify-between uppercase tracking-wide">
+                  <span>Consultant Cell No. *</span>
+                  <span className="text-gray-400 font-normal text-xs">{formData.consultantCell.length}/13</span>
+                </label>
+                <input
+                  required
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={13}
+                  value={formData.consultantCell}
+                  onChange={e => setFormData({ ...formData, consultantCell: e.target.value.replace(/\D/g, '') })}
+                  placeholder="XXXXXXXXXX"
+                />
               </div>
             </div>
           </div>
@@ -248,23 +269,36 @@ export default function CreateReport() {
             <h2 className="text-lg font-black text-gray-900 mb-4 uppercase tracking-tight">Inspection Details</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="md:col-span-2">
-                <label className="text-sm font-semibold text-gray-700 mb-2 block uppercase tracking-wide">Inspection Title *</label>
-                <input required type="text" value={formData.title} onChange={e => setFormData({ ...formData, title: e.target.value })} placeholder="Ex: Reinforcement Check for Slab S1" />
+                <label className="text-sm font-semibold text-gray-700 mb-2 flex justify-between uppercase tracking-wide">
+                  <span>Inspection Title *</span>
+                  <span className="text-gray-400 font-normal text-xs">{formData.title.length}/100</span>
+                </label>
+                <input required type="text" maxLength={100} value={formData.title} onChange={e => setFormData({ ...formData, title: e.target.value })} placeholder="Ex: Reinforcement Check for Slab S1" />
               </div>
 
               <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block uppercase tracking-wide">Drawing Reference *</label>
-                <input required type="text" value={formData.drawingRef} onChange={e => setFormData({ ...formData, drawingRef: e.target.value })} placeholder="Ex: AR-DWG-001" />
+                <label className="text-sm font-semibold text-gray-700 mb-2 flex justify-between uppercase tracking-wide">
+                  <span>Drawing Reference *</span>
+                  <span className="text-gray-400 font-normal text-xs">{formData.drawingRef.length}/35</span>
+                </label>
+                <input required type="text" maxLength={35} value={formData.drawingRef} onChange={e => setFormData({ ...formData, drawingRef: e.target.value })} placeholder="Ex: AR-DWG-001" />
               </div>
 
               <div>
-                <label className="text-sm font-semibold text-gray-700 mb-2 block uppercase tracking-wide">Level / Stage *</label>
-                <input required type="text" value={formData.levelStage} onChange={e => setFormData({ ...formData, levelStage: e.target.value })} placeholder="Ex: Ground Floor" />
+                <label className="text-sm font-semibold text-gray-700 mb-2 flex justify-between uppercase tracking-wide">
+                  <span>Level / Stage *</span>
+                  <span className="text-gray-400 font-normal text-xs">{formData.levelStage.length}/35</span>
+                </label>
+                <input required type="text" maxLength={35} value={formData.levelStage} onChange={e => setFormData({ ...formData, levelStage: e.target.value })} placeholder="Ex: Ground Floor" />
               </div>
 
               <div className="md:col-span-2">
-                <label className="text-sm font-semibold text-gray-700 mb-2 block uppercase tracking-wide">Remarks / Observation *</label>
-                <textarea required rows={4} value={formData.remarks} onChange={e => setFormData({ ...formData, remarks: e.target.value })} placeholder="Write clear and objective observations..." className="resize-none" />
+                <label className="text-sm font-semibold text-gray-700 mb-2 flex justify-between uppercase tracking-wide">
+                  <span>Remarks / Observation *</span>
+                  <span className="text-gray-400 font-normal text-xs">{formData.remarks.length}/850</span>
+                </label>
+                <textarea required maxLength={850} value={formData.remarks} onChange={e => setFormData({ ...formData, remarks: e.target.value })} placeholder="Write clear and objective observations..." className="w-full resize-none h-32 overflow-y-auto px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 text-gray-900 bg-white" />
+                <p className="text-xs text-gray-500 mt-2 font-medium">Maximum 850 characters allowed for proper PDF formatting.</p>
               </div>
             </div>
           </div>

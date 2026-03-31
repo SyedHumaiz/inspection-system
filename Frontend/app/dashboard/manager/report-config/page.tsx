@@ -231,12 +231,14 @@ function ConfigSection({
             </h3>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  {section.type === 'plot' ? 'Plot Name/Number' : section.type === 'contractor' ? 'Contractor Name' : 'Tower Name'}
+                <label className="text-sm font-medium text-gray-700 mb-1 flex justify-between">
+                  <span>{section.type === 'plot' ? 'Plot Name/Number' : section.type === 'contractor' ? 'Contractor Name' : 'Tower Name'}</span>
+                  <span className="text-gray-400 font-normal text-xs">{formValue.length}/35</span>
                 </label>
                 <input
                   type="text"
                   required
+                  maxLength={35}
                   className="w-full px-4 py-2.5 border-2 border-gray-400 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-gray-900 bg-white placeholder:text-gray-400"
                   value={formValue}
                   onChange={(e) => setFormValue(e.target.value)}
@@ -246,15 +248,18 @@ function ConfigSection({
 
               {section.type === 'tower' && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Tower Code</label>
+                  <label className="text-sm font-medium text-gray-700 mb-1 flex justify-between">
+                    <span>Tower Code</span>
+                    <span className="text-gray-400 font-normal text-xs">{formCode.length}/10</span>
+                  </label>
                   <input
                     type="text"
                     required
+                    maxLength={10}
                     className="w-full px-4 py-2.5 border-2 border-gray-400 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none uppercase text-gray-900 bg-white placeholder:text-gray-400"
                     value={formCode}
                     onChange={(e) => setFormCode(e.target.value.toUpperCase())}
                     placeholder="e.g. TA, TB"
-                    maxLength={5}
                   />
                   <p className="text-xs text-gray-400 mt-1">Short code used for identification (e.g., TA, TB)</p>
                 </div>
