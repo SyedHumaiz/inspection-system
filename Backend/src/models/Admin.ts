@@ -5,6 +5,7 @@ export interface IAdmin extends Document {
   email: string;
   password: string;
   name: string;
+  status?: "active" | "inactive";
   createdAt: Date;
   updatedAt: Date;
 }

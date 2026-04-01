@@ -62,7 +62,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    if (user.status === 'inactive') {
+    if ((user as any).status === 'inactive') {
       console.log('[AUTH] Inactive account login attempt:', email);
       res.status(403).json({ message: 'Account is inactive. Contact admin.' });
       return;
@@ -77,9 +77,9 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     // Log login action
     await AuditService.logAction(
       user._id.toString(),
-      entityType,
+      entityType as any,
       'LOGIN',
-      entityType,
+      entityType as any,
       user._id.toString(),
       `User ${user.email} logged in`
     );
@@ -108,14 +108,14 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     if (error instanceof z.ZodError) {
       console.error('[AUTH] ========== ZOD VALIDATION ERROR ==========');
       console.error('[AUTH] Total errors:', error.errors.length);
-      error.errors.forEach((e, idx) => {
+      error.errors.forEach((e: any, idx) => {
         console.error(`[AUTH] Error ${idx}: ${e.code} at ${e.path.join(".")}`);
         console.error(`  Message: ${e.message}`);
         console.error(`  Received: ${JSON.stringify(e.received)}`);
       });
       res.status(400).json({ 
         message: 'Validation error', 
-        errors: error.errors.map(e => ({
+        errors: error.errors.map((e: any) => ({
           code: e.code,
           message: e.message,
           path: e.path.join('.'),

@@ -159,7 +159,7 @@ export const getUsers = async (req: AuthRequest, res: Response): Promise<void> =
     // Manually populate to ensure proper data structure
     const populatedUsers = await Promise.all(
       users.map(async (user) => {
-        const u = user.toObject();
+        const u = user.toObject() as any;
         
         // Ensure assignedProjects is an array with full project objects
         if (u.assignedProjects && Array.isArray(u.assignedProjects) && u.assignedProjects.length > 0) {
