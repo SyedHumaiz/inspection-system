@@ -1,6 +1,7 @@
 import express from 'express';
 import { authenticateToken, authorizeRole } from '../middleware/auth';
 import {
+  getMyAssignments,
   getMyProject,
   getReportConfig,
   createReport,
@@ -14,7 +15,8 @@ const router = express.Router();
 router.use(authenticateToken);
 router.use(authorizeRole(['user']));
 
-// Projects
+// Projects & Assignments
+router.get('/assignments', getMyAssignments);
 router.get('/my-project', getMyProject);
 router.get('/report-configs/:projectId', getReportConfig);
 

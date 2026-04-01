@@ -146,38 +146,86 @@ export const getUsers = async (req: AuthRequest, res: Response): Promise<void> =
     }
 
     // Return users assigned to any of these projects
-    const usersQuery = { 
+    // Check both legacy fields and new assignments array
+    const usersQuery = {
       role: 'user',
       $or: [
         { projectId: { $in: projectIds } },
-        { assignedProjects: { $in: projectIds } }
+        { assignedProjects: { $in: projectIds } },
+        { 'assignments.projectId': { $in: projectIds }, 'assignments.managerId': managerId }
       ]
     };
 
-    const users = await User.find(usersQuery);
+    const users = await User.find(usersQuery)
+      .populate({
+        path: 'assignments.projectId',
+        model: 'Project',
+        select: '_id name'
+      })
+      .populate({
+        path: 'assignments.managerId',
+        model: 'Manager',
+        select: '_id name'
+      });
     
     // Manually populate to ensure proper data structure
     const populatedUsers = await Promise.all(
       users.map(async (user) => {
         const u = user.toObject() as any;
         
-        // Ensure assignedProjects is an array with full project objects
+        // Build assignedProjects from both legacy and new schema
+        let assignedProjects = [];
+        
+        // From new assignments array
+        if (u.assignments && Array.isArray(u.assignments)) {
+          const projectsFromAssignments = u.assignments
+            .filter((a: any) => projectIds.some(pid => pid.equals(a.projectId?._id || a.projectId)))
+            .map((a: any) => ({
+              _id: a.projectId?._id || a.projectId,
+              name: a.projectId?.name,
+              managerId: a.managerId?._id || a.managerId
+            }));
+          assignedProjects = assignedProjects.concat(projectsFromAssignments);
+        }
+        
+        // From legacy fields
         if (u.assignedProjects && Array.isArray(u.assignedProjects) && u.assignedProjects.length > 0) {
-          const projects = await Promise.all(
+          const legacyProjects = await Promise.all(
             u.assignedProjects.map(async (projectId: any) => {
               const proj = await Project.findById(projectId).lean();
               return proj ? { _id: proj._id, name: proj.name } : null;
             })
           );
-          u.assignedProjects = projects.filter((p: any) => p !== null);
-        } else if (u.projectId) {
-          const proj = await Project.findById(u.projectId).lean();
-          u.assignedProjects = proj ? [{ _id: proj._id, name: proj.name }] : [];
-        } else {
-          u.assignedProjects = [];
+          assignedProjects = assignedProjects.concat(
+            legacyProjects.filter((p: any) => p !== null)
+          );
         }
         
+        // From projectId field
+        if (u.projectId && assignedProjects.length === 0) {
+          const proj = await Project.findById(u.projectId).lean();
+          if (proj) {
+            assignedProjects.push({ _id: proj._id, name: proj.name });
+          }
+        }
+        
+        // Remove duplicates
+        const uniqueProjects = new Map();
+        assignedProjects.forEach(p => {
+          uniqueProjects.set(p._id.toString(), p);
+        });
+        u.assignedProjects = Array.from(uniqueProjects.values());
+        
         return u;
+      })
+    );
+
+    res.json({ data: populatedUsers });
+  } catch (error) {
+    console.error('[getUsers] Error:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
       })
     );
 

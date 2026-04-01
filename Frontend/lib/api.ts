@@ -190,6 +190,11 @@ export const managerApi = {
 
 // User API methods
 export const userApi = {
+  getMyAssignments: async () => {
+    const response = await axiosInstance.get('/user/assignments');
+    return response.data;
+  },
+
   getMyProject: async () => {
     const response = await axiosInstance.get('/user/my-project');
     return response.data;

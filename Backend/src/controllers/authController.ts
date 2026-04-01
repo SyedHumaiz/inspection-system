@@ -93,17 +93,47 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     });
 
     console.log('[AUTH] Login successful for:', email);
-    res.json({ 
+
+    // For users, include assignment count to guide frontend routing
+    let responseData: any = {
       token,
-      role, 
-      user: { 
-        id: user._id, 
-        name: user.name, 
-        email: user.email, 
-        role, 
-        entityType 
-      } 
-    });
+      role,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role,
+        entityType
+      }
+    };
+
+    // If it's a user, include assignment information
+    if (entityType === 'user') {
+      const userDoc = user as any;
+      const assignmentCount = (userDoc.assignments?.length || 0) > 0 
+        ? userDoc.assignments.length 
+        : (userDoc.projectId ? 1 : 0);
+      
+      responseData.assignmentCount = assignmentCount;
+      responseData.hasMultipleAssignments = assignmentCount > 1;
+      
+      // If single assignment, return the project info for auto-selection
+      if (assignmentCount === 1) {
+        if (userDoc.assignments?.length === 1) {
+          responseData.defaultProject = {
+            projectId: userDoc.assignments[0].projectId,
+            projectName: null // Will be populated on frontend
+          };
+        } else if (userDoc.projectId) {
+          responseData.defaultProject = {
+            projectId: userDoc.projectId,
+            projectName: null
+          };
+        }
+      }
+    }
+
+    res.json(responseData);
   } catch (error) {
     if (error instanceof z.ZodError) {
       console.error('[AUTH] ========== ZOD VALIDATION ERROR ==========');

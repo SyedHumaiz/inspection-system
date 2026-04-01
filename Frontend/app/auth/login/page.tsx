@@ -46,7 +46,8 @@ export default function LoginPage() {
       } else if (role === 'manager') {
         router.replace('/dashboard/manager/select-project');
       } else if (role === 'user') {
-        router.replace('/dashboard/user');
+        // Users go to select-project page which will auto-redirect if single assignment
+        router.replace('/dashboard/user/select-project');
       }
     };
 
@@ -92,7 +93,9 @@ export default function LoginPage() {
         } else if (response.role === 'manager') {
           router.replace('/dashboard/manager/select-project');
         } else if (response.role === 'user') {
-          router.replace('/dashboard/user');
+          // Users go to select-project page
+          // The page will auto-redirect if they have only one assignment
+          router.replace('/dashboard/user/select-project');
         }
       } else {
         console.warn('[LoginPage] Missing user or role in response');

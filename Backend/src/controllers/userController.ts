@@ -56,6 +56,46 @@ const updateReportSchema = z.object({
 }).passthrough();
 
 
+// GET /api/user/assignments
+export const getMyAssignments = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const userId = req.user!.userId;
+    const user = await User.findById(userId)
+      .populate({
+        path: 'assignments.projectId',
+        model: 'Project',
+        select: '_id name location'
+      })
+      .populate({
+        path: 'assignments.managerId',
+        model: 'Manager',
+        select: '_id name'
+      });
+
+    if (!user) {
+      res.status(404).json({ message: 'User not found' });
+      return;
+    }
+
+    const assignments = (user.assignments || []).map(assignment => ({
+      managerId: assignment.managerId?._id || assignment.managerId,
+      managerName: typeof assignment.managerId === 'object' ? assignment.managerId?.name : undefined,
+      projectId: assignment.projectId?._id || assignment.projectId,
+      projectName: typeof assignment.projectId === 'object' ? assignment.projectId?.name : undefined,
+      projectLocation: typeof assignment.projectId === 'object' ? assignment.projectId?.location : undefined,
+    }));
+
+    res.json({
+      assignments,
+      count: assignments.length
+    });
+  } catch (error) {
+    console.error('Get my assignments error:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ message: 'Failed to fetch assignments', error: errorMessage });
+  }
+};
+
 // GET /api/user/my-project
 export const getMyProject = async (req: AuthRequest, res: Response): Promise<void> => {
   try {

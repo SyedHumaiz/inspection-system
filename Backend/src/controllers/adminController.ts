@@ -19,13 +19,23 @@ const createUserSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6),
   name: z.string().min(1),
-  managerId: z.string(),
-  projectId: z.string(),
+  managerId: z.string().optional(),
+  projectId: z.string().optional(),
+  // NEW: Support multiple assignments
+  assignments: z.array(z.object({
+    managerId: z.string(),
+    projectId: z.string(),
+  })).optional(),
 });
 
 const updateUserSchema = z.object({
-  managerId: z.string(),
-  projectId: z.string(),
+  managerId: z.string().optional(),
+  projectId: z.string().optional(),
+  // NEW: Support multiple assignments
+  assignments: z.array(z.object({
+    managerId: z.string(),
+    projectId: z.string(),
+  })).optional(),
 });
 
 const createProjectSchema = z.object({
@@ -85,17 +95,19 @@ export const createManager = async (req: AuthRequest, res: Response): Promise<vo
 
 export const createUser = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { email, password, name, managerId, projectId } = createUserSchema.parse(req.body);
+    const { email, password, name, managerId, projectId, assignments } = createUserSchema.parse(req.body);
     const adminId = req.user!.userId;
 
-    if (!managerId) {
-      res.status(400).json({ message: 'Manager is required' });
-      return;
-    }
+    // Determine assignments to use
+    let finalAssignments = assignments;
 
-    if (!projectId) {
-      res.status(400).json({ message: 'Project is required' });
-      return;
+    // Backward compatibility: if assignments not provided, use managerId/projectId
+    if (!finalAssignments || finalAssignments.length === 0) {
+      if (!managerId || !projectId) {
+        res.status(400).json({ message: 'Either assignments array or managerId/projectId must be provided' });
+        return;
+      }
+      finalAssignments = [{ managerId, projectId }];
     }
 
     // Check email across ALL collections for uniqueness
@@ -108,21 +120,40 @@ export const createUser = async (req: AuthRequest, res: Response): Promise<void>
       return;
     }
 
-    const manager = await Manager.findById(managerId);
-    if (!manager || manager.status !== 'active') {
-      res.status(400).json({ message: 'Invalid or inactive manager selected' });
-      return;
-    }
+    // Validate each assignment
+    const processedAssignments = [];
+    const projectIds = new Set<string>();
 
-    const project = await Project.findById(projectId);
-    if (!project) {
-      res.status(400).json({ message: 'Invalid project selected' });
-      return;
-    }
+    for (const assignment of finalAssignments) {
+      const manager = await Manager.findById(assignment.managerId);
+      if (!manager || manager.status !== 'active') {
+        res.status(400).json({ message: `Invalid or inactive manager selected: ${assignment.managerId}` });
+        return;
+      }
 
-    if (!project.managerIds.some((id: any) => id.equals(managerId))) {
-      res.status(400).json({ message: 'Selected project does not belong to the selected manager' });
-      return;
+      const project = await Project.findById(assignment.projectId);
+      if (!project) {
+        res.status(400).json({ message: `Invalid project selected: ${assignment.projectId}` });
+        return;
+      }
+
+      if (!project.managerIds.some((id: any) => id.equals(assignment.managerId))) {
+        res.status(400).json({ message: `Selected project does not belong to the selected manager` });
+        return;
+      }
+
+      // Check for duplicates in the assignments array
+      const assignmentKey = `${assignment.managerId}-${assignment.projectId}`;
+      if (projectIds.has(assignmentKey)) {
+        res.status(400).json({ message: 'Duplicate assignment pair detected' });
+        return;
+      }
+      projectIds.add(assignmentKey);
+
+      processedAssignments.push({
+        managerId: new mongoose.Types.ObjectId(assignment.managerId),
+        projectId: new mongoose.Types.ObjectId(assignment.projectId),
+      });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -132,13 +163,21 @@ export const createUser = async (req: AuthRequest, res: Response): Promise<void>
       name,
       createdBy: adminId,
       createdByType: 'admin',
-      managerId: new mongoose.Types.ObjectId(managerId),
-      projectId: new mongoose.Types.ObjectId(projectId),
-      assignedProjects: [new mongoose.Types.ObjectId(projectId)],
+      // Keep legacy fields for backward compatibility
+      managerId: processedAssignments[0].managerId,
+      projectId: processedAssignments[0].projectId,
+      assignedProjects: processedAssignments.map(a => a.projectId),
+      // NEW: Store assignments array
+      assignments: processedAssignments,
     });
     await user.save();
 
-    await Project.findByIdAndUpdate(projectId, { $addToSet: { userIds: user._id } });
+    // Update all projects to include this user
+    for (const assignment of processedAssignments) {
+      await Project.findByIdAndUpdate(assignment.projectId, {
+        $addToSet: { userIds: user._id }
+      });
+    }
 
     await AuditService.logAction(
       adminId,
@@ -146,14 +185,23 @@ export const createUser = async (req: AuthRequest, res: Response): Promise<void>
       'CREATE_USER',
       'user',
       user._id.toString(),
-      `User ${name} created by admin`
+      `User ${name} created by admin with ${processedAssignments.length} assignment(s)`
     );
 
-    res.status(201).json({ message: 'User created successfully', user: { id: user._id, name, email } });
+    res.status(201).json({
+      message: 'User created successfully',
+      user: {
+        id: user._id,
+        name,
+        email,
+        assignments: processedAssignments,
+      }
+    });
   } catch (error) {
     if (error instanceof z.ZodError) {
       res.status(400).json({ message: 'Validation error', errors: error.errors });
     } else {
+      console.error('[createUser] Error:', error);
       res.status(500).json({ message: 'Server error' });
     }
   }
@@ -162,16 +210,7 @@ export const createUser = async (req: AuthRequest, res: Response): Promise<void>
 export const updateUser = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const userId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-    const { managerId, projectId } = updateUserSchema.parse(req.body);
-
-    if (!managerId) {
-      res.status(400).json({ message: 'Manager is required' });
-      return;
-    }
-    if (!projectId) {
-      res.status(400).json({ message: 'Project is required' });
-      return;
-    }
+    const { managerId, projectId, assignments } = updateUserSchema.parse(req.body);
 
     const user = await User.findById(userId);
     if (!user) {
@@ -179,32 +218,83 @@ export const updateUser = async (req: AuthRequest, res: Response): Promise<void>
       return;
     }
 
-    const manager = await Manager.findById(managerId);
-    if (!manager || manager.status !== 'active') {
-      res.status(400).json({ message: 'Invalid or inactive manager selected' });
-      return;
+    // Determine assignments to update
+    let finalAssignments = assignments;
+
+    // Backward compatibility: if assignments not provided, use managerId/projectId
+    if (!finalAssignments || finalAssignments.length === 0) {
+      if (!managerId || !projectId) {
+        res.status(400).json({ message: 'Either assignments array or managerId/projectId must be provided' });
+        return;
+      }
+      finalAssignments = [{ managerId, projectId }];
     }
 
-    const project = await Project.findById(projectId);
-    if (!project || !project.managerIds.some((id: any) => id.equals(managerId))) {
-      res.status(400).json({ message: 'Selected project must belong to selected manager' });
-      return;
+    // Validate each assignment
+    const processedAssignments = [];
+    const projectIds = new Set<string>();
+
+    for (const assignment of finalAssignments) {
+      const manager = await Manager.findById(assignment.managerId);
+      if (!manager || manager.status !== 'active') {
+        res.status(400).json({ message: `Invalid or inactive manager selected: ${assignment.managerId}` });
+        return;
+      }
+
+      const project = await Project.findById(assignment.projectId);
+      if (!project || !project.managerIds.some((id: any) => id.equals(assignment.managerId))) {
+        res.status(400).json({ message: 'Selected project must belong to selected manager' });
+        return;
+      }
+
+      // Check for duplicates in the assignments array
+      const assignmentKey = `${assignment.managerId}-${assignment.projectId}`;
+      if (projectIds.has(assignmentKey)) {
+        res.status(400).json({ message: 'Duplicate assignment pair detected' });
+        return;
+      }
+      projectIds.add(assignmentKey);
+
+      processedAssignments.push({
+        managerId: new mongoose.Types.ObjectId(assignment.managerId),
+        projectId: new mongoose.Types.ObjectId(assignment.projectId),
+      });
     }
 
-    const oldProjectId = user.projectId;
+    // Track old projects to remove user if no longer assigned
+    const oldProjectIds = (user.assignments || []).map(a => a.projectId.toString());
+    const newProjectIds = processedAssignments.map(a => a.projectId.toString());
 
-    user.managerId = new mongoose.Types.ObjectId(managerId);
-    user.projectId = new mongoose.Types.ObjectId(projectId);
-    user.assignedProjects = [new mongoose.Types.ObjectId(projectId)];
+    // Update user
+    user.managerId = processedAssignments[0].managerId;
+    user.projectId = processedAssignments[0].projectId;
+    user.assignedProjects = processedAssignments.map(a => a.projectId);
+    user.assignments = processedAssignments;
     await user.save();
 
-    if (oldProjectId && !oldProjectId.equals(projectId)) {
-      await Project.findByIdAndUpdate(oldProjectId, { $pull: { userIds: user._id } });
+    // Remove user from projects they're no longer assigned to
+    for (const oldProjectId of oldProjectIds) {
+      if (!newProjectIds.includes(oldProjectId)) {
+        await Project.findByIdAndUpdate(oldProjectId, { $pull: { userIds: user._id } });
+      }
     }
 
-    await Project.findByIdAndUpdate(projectId, { $addToSet: { userIds: user._id } });
+    // Add user to new projects
+    for (const assignment of processedAssignments) {
+      if (!oldProjectIds.includes(assignment.projectId.toString())) {
+        await Project.findByIdAndUpdate(assignment.projectId, { $addToSet: { userIds: user._id } });
+      }
+    }
 
-    res.json({ message: 'User updated successfully', user: { id: user._id, name: user.name, email: user.email } });
+    res.json({
+      message: 'User updated successfully',
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        assignments: processedAssignments,
+      }
+    });
   } catch (error) {
     console.error('[updateUser] Error:', error);
     if (error instanceof z.ZodError) {
@@ -417,6 +507,8 @@ export const getUsers = async (req: AuthRequest, res: Response): Promise<void> =
     const total = await User.countDocuments();
     const users = await User.find()
       .select('-password')
+      .populate({ path: 'assignments.projectId', model: 'Project', select: 'name' })
+      .populate({ path: 'assignments.managerId', model: 'Manager', select: 'name' })
       .populate({ path: 'assignedProjects', model: 'Project', select: 'name' })
       .populate({ path: 'projectId', model: 'Project', select: 'name' })
       .sort({ createdAt: -1 })
@@ -424,22 +516,23 @@ export const getUsers = async (req: AuthRequest, res: Response): Promise<void> =
       .limit(limit)
       .lean();
 
-    console.log(`[GET_USERS] Found ${users.length} users. First user projects:`, users[0]?.projectId);
-
-    const data = users.map(user => {
-      const projectData = user.projectId ? [user.projectId] : [];
-      return {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        status: user.status,
-        managerId: user.managerId,
-        projectId: user.projectId?._id || null,
-        assignedProjects: projectData,
-        projectCount: projectData.length,
-        createdAt: user.createdAt,
-      };
-    });
+    const data = users.map(user => ({
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      status: user.status,
+      managerId: user.managerId,
+      projectId: user.projectId?._id || null,
+      assignedProjects: (user.assignedProjects || []).filter(p => p !== null),
+      assignments: (user.assignments || []).map(a => ({
+        projectId: a.projectId?._id || a.projectId,
+        projectName: typeof a.projectId === 'object' ? a.projectId?.name : undefined,
+        managerId: a.managerId?._id || a.managerId,
+        managerName: typeof a.managerId === 'object' ? a.managerId?.name : undefined,
+      })),
+      projectCount: (user.assignedProjects || []).length,
+      createdAt: user.createdAt,
+    }));
 
     res.json({
       data,
@@ -451,6 +544,7 @@ export const getUsers = async (req: AuthRequest, res: Response): Promise<void> =
       }
     });
   } catch (error) {
+    console.error('[getUsers] Error:', error);
     res.status(500).json({ message: 'Server error' });
   }
 };
